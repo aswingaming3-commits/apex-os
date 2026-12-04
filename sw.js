@@ -1,4 +1,4 @@
-const CACHE_NAME = 'apex-os-v1';
+const CACHE_NAME = 'apex-os-v2';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
 });
