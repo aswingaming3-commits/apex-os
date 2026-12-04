@@ -7,6 +7,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>APEX OS — Apple × Hevy × Pinterest Life Tracker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -587,9 +589,9 @@
         <div class="apple-card p-5">
           <div class="text-[12px] font-medium text-[#8E8E93] mb-1">Waist &amp; Chest</div>
           <div class="flex items-baseline gap-2 mt-1">
-            <span id="athWaistVal" class="text-2xl font-bold sf-num text-white">84 cm</span>
+            <span id="athWaistVal" class="text-lg sm:text-2xl font-bold sf-num text-white whitespace-nowrap">-- cm</span>
             <span class="text-[#636366]">/</span>
-            <span id="athChestVal" class="text-2xl font-bold sf-num text-[#0A84FF]">90 cm</span>
+            <span id="athChestVal" class="text-lg sm:text-2xl font-bold sf-num text-[#0A84FF] whitespace-nowrap">-- cm</span>
           </div>
           <div class="text-[12px] text-[#8E8E93] mt-2">Latest tape check</div>
         </div>
@@ -597,9 +599,9 @@
         <div class="apple-card p-5">
           <div class="text-[12px] font-medium text-[#8E8E93] mb-1">Sprint PRs (60m / 100m)</div>
           <div class="flex items-baseline gap-2 mt-1">
-            <span id="athSprint60" class="text-2xl font-bold sf-num text-white">8.10s</span>
+            <span id="athSprint60" class="text-lg sm:text-2xl font-bold sf-num text-white whitespace-nowrap">-- s</span>
             <span class="text-[#636366]">/</span>
-            <span id="athSprint100" class="text-2xl font-bold sf-num text-[#30D158]">13.40s</span>
+            <span id="athSprint100" class="text-lg sm:text-2xl font-bold sf-num text-[#30D158] whitespace-nowrap">-- s</span>
           </div>
           <div class="text-[12px] text-[#8E8E93] mt-2">Explosive speed</div>
         </div>
@@ -846,7 +848,7 @@
 
 
   <!-- MOBILE NATIVE APPLE BOTTOM TAB BAR -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-black/85 backdrop-blur-2xl backdrop-saturate-150 border-t border-white/[0.1] px-2 pt-2 pb-3" aria-label="Mobile navigation">
+  <nav class="md:hidden fixed bottom-4 inset-x-3 z-50 rounded-2xl bg-[#1C1C1E]/92 backdrop-blur-2xl backdrop-saturate-180 border border-white/[0.12] shadow-2xl px-1.5 py-1.5" aria-label="Mobile navigation">
     <div class="grid grid-cols-5 gap-1">
       <button data-tab="command" class="tab-btn active flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium">
         <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Summary</span>
@@ -2127,6 +2129,11 @@
       silentPullFromJarvis();
       if (SHEET_SYNC_URL) setInterval(silentPullFromJarvis, 60000);
 
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
       renderCommand();
     })();
   </script>
