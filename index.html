@@ -1,0 +1,2134 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>APEX OS — Apple × Hevy × Pinterest Life Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"SF Mono"', 'JetBrains Mono', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #000000;
+      background-image:
+        radial-gradient(ellipse 85% 45% at 50% -12%, rgba(10, 132, 255, 0.14), transparent 70%),
+        radial-gradient(ellipse 55% 35% at 88% 8%, rgba(48, 209, 88, 0.08), transparent 65%),
+        radial-gradient(ellipse 50% 30% at 10% 35%, rgba(94, 92, 230, 0.06), transparent 65%);
+      color: #F5F5F7;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .apple-card {
+      background: rgba(24, 24, 27, 0.78);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.07),
+        0 20px 50px rgba(0, 0, 0, 0.55);
+      border-radius: 26px;
+      transition: border-color 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    .apple-card:hover {
+      border-color: rgba(255, 255, 255, 0.13);
+    }
+
+    .apple-inset {
+      background: rgba(44, 44, 46, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+    }
+
+    .segmented-track {
+      background: rgba(118, 118, 128, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 3px;
+      border-radius: 999px;
+    }
+    .tab-btn {
+      color: #A1A1A6;
+      border-radius: 999px;
+      transition: all 0.22s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    .tab-btn:hover { color: #F5F5F7; }
+    .tab-btn.active {
+      background: #2C2C2E;
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .sf-num {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+    }
+    .mono-num {
+      font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ios-switch {
+      width: 44px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(120, 120, 128, 0.36);
+      position: relative;
+      transition: background-color 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
+      flex-shrink: 0;
+    }
+    .ios-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    .ios-switch.on-green { background: #30D158; }
+    .ios-switch.on-blue { background: #0A84FF; }
+    .ios-switch.on-green::after,
+    .ios-switch.on-blue::after { transform: translateX(18px); }
+
+    /* Pinterest-style Aesthetic Heatmap Cells */
+    .pin-cell {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      min-width: 12px;
+      border-radius: 5px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .pin-legend {
+      width: 13px;
+      height: 13px;
+      border-radius: 4px;
+    }
+    .pin-cell:hover {
+      transform: scale(1.25);
+    }
+    .pin-lvl-0 { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.04); }
+    .pin-lvl-1 { background: rgba(48, 209, 88, 0.24); border: 1px solid rgba(48, 209, 88, 0.32); }
+    .pin-lvl-2 { background: rgba(48, 209, 88, 0.50); border: 1px solid rgba(48, 209, 88, 0.60); }
+    .pin-lvl-3 { background: rgba(48, 209, 88, 0.78); border: 1px solid rgba(48, 209, 88, 0.90); box-shadow: 0 0 8px rgba(48, 209, 88, 0.28); }
+    .pin-lvl-4 { background: #30D158; border: 1px solid #6EE7B7; box-shadow: 0 0 12px rgba(48, 209, 88, 0.48); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(120, 120, 128, 0.32);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); }
+  </style>
+</head>
+<body class="min-h-screen overflow-x-hidden text-[#F5F5F7] selection:bg-[#0A84FF]/30">
+
+  <!-- TRANSLUCENT APPLE TOP BAR -->
+  <header class="sticky top-0 z-30 border-b border-white/[0.08] bg-black/75 backdrop-blur-2xl backdrop-saturate-150">
+    <div class="max-w-[1240px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-[10px] bg-gradient-to-b from-[#2C2C2E] to-[#1C1C1E] border border-white/[0.14] flex items-center justify-center shrink-0 shadow-inner">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="url(#brandGrad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <defs>
+              <linearGradient id="brandGrad" x1="0" y1="0" x2="24" y2="24">
+                <stop offset="0%" stop-color="#0A84FF"/>
+                <stop offset="100%" stop-color="#30D158"/>
+              </linearGradient>
+            </defs>
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3 3"/>
+          </svg>
+        </div>
+        <div class="flex items-center gap-2 truncate">
+          <span class="font-semibold tracking-tight text-[15px] text-white">APEX</span>
+          <span class="hidden lg:inline-block text-[12px] text-[#8E8E93] font-medium">Life OS</span>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center segmented-track" aria-label="Main navigation">
+        <button data-tab="command" class="tab-btn active px-3.5 py-1.5 text-[13px] font-medium">Summary</button>
+        <button data-tab="academics" class="tab-btn px-3.5 py-1.5 text-[13px] font-medium">Academics</button>
+        <button data-tab="athleticism" class="tab-btn px-3.5 py-1.5 text-[13px] font-medium">Gym &amp; Body</button>
+        <button data-tab="goals" class="tab-btn px-3.5 py-1.5 text-[13px] font-medium">Goals</button>
+        <button data-tab="telemetry" class="tab-btn px-3.5 py-1.5 text-[13px] font-medium">Trends</button>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div id="headerCountdown" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/[0.08] text-[#FF9F0A] text-[12px] font-medium sf-num">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#FF9F0A]"></span>
+          <span>Boards · 73d</span>
+        </div>
+      </div>
+    </div>
+
+
+  </header>
+
+  <!-- MAIN VIEWPORT -->
+  <main class="max-w-[1240px] mx-auto px-4 sm:px-8 py-6 sm:py-8 pb-28 md:pb-24">
+
+    <!-- ================= TAB 1: SUMMARY / HOME ================= -->
+    <section id="tab-command" class="tab-panel space-y-7">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-[13px] font-medium text-[#8E8E93] mb-1">Friday, December 4 · 2-Pillar Focus</p>
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">Today's Summary</h1>
+        </div>
+        <div class="flex items-center gap-3 px-4 py-2.5 rounded-full bg-[#1C1C1E]/90 border border-white/[0.08]">
+          <span id="floorBtnLabel" class="text-[13px] font-medium text-[#E5E5EA]">Bad-Day Floor</span>
+          <button id="toggleFloorModeBtn" type="button" aria-label="Toggle Bad-Day Floor Mode" class="ios-switch"></button>
+        </div>
+      </div>
+
+      <div id="floorBanner" class="hidden p-4 rounded-2xl bg-[#30D158]/12 border border-[#30D158]/30 text-[13px] text-[#D1FAE5] flex items-center gap-3">
+        <i data-lucide="shield-check" class="w-5 h-5 text-[#30D158] shrink-0"></i>
+        <span><strong>Bad-Day Floor Active.</strong> Complete 15m Maths problems, a 20m workout, and your 22:30 sleep lock to protect your streak without overload.</span>
+      </div>
+
+      <!-- TOP BENTO: BOARDS COUNTDOWN + PRE-BOARD + EXECUTION RING + STREAK -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- CBSE BOARDS COUNTDOWN HERO CARD -->
+        <div class="apple-card p-5 relative overflow-hidden flex flex-col justify-between">
+          <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-[#0A84FF]/15 blur-2xl pointer-events-none"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-medium text-[#8E8E93]">CBSE Boards 2027</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#0A84FF]/15 text-[#409CFF]">500 / 500</span>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline gap-2">
+              <span id="kpiBoardsDays" class="text-3xl font-bold sf-num text-white">73d</span>
+              <span class="text-[13px] font-medium text-[#409CFF]">to Feb 15</span>
+            </div>
+            <p class="text-[12px] text-[#8E8E93] mt-1">3 Pre-Boards → Final Boards</p>
+          </div>
+        </div>
+
+        <!-- Next Pre-Board Card -->
+        <div class="apple-card p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-medium text-[#8E8E93]">Next Pre-Board</span>
+            <span class="w-7 h-7 rounded-full bg-[#FF9F0A]/15 flex items-center justify-center">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#FF9F0A]"></i>
+            </span>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline gap-2">
+              <span id="kpiNextExamDays" class="text-3xl font-bold sf-num text-white">6d</span>
+              <span id="kpiNextExamName" class="text-[14px] font-semibold text-[#FF9F0A]">Tamil · Dec 10</span>
+            </div>
+            <p class="text-[12px] text-[#8E8E93] mt-1">Pre-Board 1 · Dec 10–23</p>
+          </div>
+        </div>
+
+        <!-- Daily Execution Ring -->
+        <div class="apple-card p-5 flex items-center justify-between gap-4">
+          <div>
+            <div class="text-[12px] font-medium text-[#8E8E93] mb-1">Daily Execution</div>
+            <div id="kpiExecutionPct" class="text-3xl font-bold sf-num text-white">0%</div>
+            <div id="kpiExecutionCount" class="text-[13px] text-[#0A84FF] font-medium mt-1 sf-num">0 of 3 blocks</div>
+          </div>
+          <div class="relative w-16 h-16 shrink-0">
+            <svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(10,132,255,0.18)" stroke-width="6"/>
+              <circle id="kpiRingArc" cx="32" cy="32" r="26" fill="none" stroke="#0A84FF" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.45s cubic-bezier(0.25,0.1,0.25,1);"/>
+            </svg>
+            <div class="hidden"><div id="kpiExecutionBar"></div></div>
+          </div>
+        </div>
+
+        <!-- Active Streak + Mistake Queue -->
+        <div class="apple-card p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-medium text-[#8E8E93]">Streak &amp; Retries</span>
+            <span id="kpiFloorBadge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#30D158]/15 text-[#30D158]">Standard</span>
+          </div>
+          <div class="mt-3 flex items-baseline justify-between">
+            <div id="kpiStreakDays" class="text-3xl font-bold sf-num text-[#30D158]">7d</div>
+            <div class="text-right">
+              <span id="kpiRetriesDue" class="text-xl font-bold sf-num text-[#FF375F]">2</span>
+              <span class="text-[11px] text-[#8E8E93] ml-1">retries</span>
+            </div>
+          </div>
+          <p class="text-[12px] text-[#8E8E93] mt-1">Nutrition &amp; Study firewalled</p>
+        </div>
+      </div>
+
+      <!-- PINTEREST-STYLE AESTHETIC CONSISTENCY HEATMAP ON HOME PAGE -->
+      <div class="apple-card p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-[18px] font-semibold tracking-tight text-white">Consistency Garden</h2>
+            <p class="text-[13px] text-[#8E8E93]">26-week Pinterest-style execution heatmap — brighter tiles mean higher study, sleep, and workout lock.</p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-[#8E8E93]">
+            <span>Less</span>
+            <span class="pin-legend pin-lvl-0 inline-block"></span>
+            <span class="pin-legend pin-lvl-1 inline-block"></span>
+            <span class="pin-legend pin-lvl-2 inline-block"></span>
+            <span class="pin-legend pin-lvl-3 inline-block"></span>
+            <span class="pin-legend pin-lvl-4 inline-block"></span>
+            <span>Peak</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto pb-1">
+          <div id="homePinterestHeatmap" class="grid grid-flow-col grid-rows-7 gap-1.5 min-w-[540px] w-full"></div>
+        </div>
+      </div>
+
+      <!-- SEPARATE AESTHETIC GRAPHS ON HOME: STUDY PULSE + QUICK GOALS PREVIEW -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 apple-card p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-[18px] font-semibold tracking-tight text-white">Deep Study Rhythm</h2>
+              <p class="text-[13px] text-[#8E8E93]">Daily focused study hours across your logged window.</p>
+            </div>
+            <div class="segmented-track inline-flex">
+              <button data-summary-metric="study" class="sum-metric-btn px-3.5 py-1 rounded-full text-[12px] font-medium bg-[#2C2C2E] text-white shadow">Study</button>
+              <button data-summary-metric="protein" class="sum-metric-btn px-3.5 py-1 rounded-full text-[12px] font-medium text-[#8E8E93] hover:text-white">Protein</button>
+            </div>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="summaryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 apple-card p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-[18px] font-semibold tracking-tight text-white">North Star Goals</h2>
+                <p class="text-[13px] text-[#8E8E93]">Active targets until Boards conclude.</p>
+              </div>
+              <button data-tab="goals" class="tab-jump-btn text-[12px] font-semibold text-[#0A84FF] hover:text-[#409CFF]">View All</button>
+            </div>
+            <div id="homeGoalsPreview" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NON-NEGOTIABLES + DAILY PULSE -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 space-y-6">
+          <div class="apple-card p-6">
+            <div class="mb-5">
+              <h2 class="text-[18px] font-semibold tracking-tight text-white">Non-Negotiables</h2>
+              <p class="text-[13px] text-[#8E8E93]">Three high-impact blocks define the day.</p>
+            </div>
+            <div id="todayBlocksList" class="space-y-2.5"></div>
+            <div class="mt-5 pt-5 border-t border-white/[0.07] flex flex-col sm:flex-row gap-2.5">
+              <input id="newBlockInput" type="text" placeholder="Add a focused study or training block..." class="flex-1 bg-black/50 border border-white/[0.1] rounded-xl px-4 py-2.5 text-[13px] text-white placeholder-[#636366] focus:outline-none focus:border-[#0A84FF] transition" />
+              <select id="newBlockPillar" class="bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[13px] text-[#E5E5EA] focus:outline-none focus:border-[#0A84FF]">
+                <option value="Academics">Academics</option>
+                <option value="Athleticism">Athleticism</option>
+                <option value="Recovery">Recovery</option>
+              </select>
+              <button id="addBlockBtn" class="px-5 py-2.5 rounded-xl bg-white text-black hover:bg-[#E5E5EA] text-[13px] font-semibold transition shrink-0">Add</button>
+            </div>
+          </div>
+
+          <div class="apple-card p-6">
+            <div class="mb-4">
+              <h2 class="text-[18px] font-semibold tracking-tight text-white">Pre-Board 1 Schedule</h2>
+              <p class="text-[13px] text-[#8E8E93]">Mahatma School · Grade X · Dec 10–23, 2026</p>
+            </div>
+            <div id="preboardGrid" class="grid grid-cols-1 sm:grid-cols-5 gap-3"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="apple-card p-6 h-full flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-5 gap-2">
+                <div>
+                  <h2 class="text-[18px] font-semibold tracking-tight text-white">Daily Pulse</h2>
+                  <p class="text-[13px] text-[#8E8E93]">Live vitals · auto-synced on change.</p>
+                </div>
+                <input id="pulseDateInput" type="date" value="2026-12-04" class="text-[12px] mono-num text-[#E5E5EA] bg-[#2C2C2E] border border-white/[0.1] px-2.5 py-1 rounded-full focus:outline-none focus:border-[#0A84FF]" />
+              </div>
+
+              <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="apple-inset p-3.5">
+                    <label for="pulseWeight" class="block text-[11px] font-medium text-[#8E8E93] mb-1">Weight (kg)</label>
+                    <input id="pulseWeight" type="number" step="0.1" min="40" max="120" class="w-full bg-transparent text-xl font-semibold sf-num text-white focus:outline-none" />
+                  </div>
+                  <div class="apple-inset p-3.5">
+                    <label for="pulseSleep" class="block text-[11px] font-medium text-[#8E8E93] mb-1">Sleep (hrs)</label>
+                    <input id="pulseSleep" type="number" step="0.5" min="0" max="14" class="w-full bg-transparent text-xl font-semibold sf-num text-[#9E9CFF] focus:outline-none" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="apple-inset p-3.5">
+                    <label for="pulseProtein" class="block text-[11px] font-medium text-[#8E8E93] mb-1">Protein (g)</label>
+                    <input id="pulseProtein" type="number" step="5" min="0" max="250" class="w-full bg-transparent text-xl font-semibold sf-num text-[#30D158] focus:outline-none" />
+                  </div>
+                  <div class="apple-inset p-3.5">
+                    <label for="pulseStudyHrs" class="block text-[11px] font-medium text-[#8E8E93] mb-1">Deep Study (hrs)</label>
+                    <input id="pulseStudyHrs" type="number" step="0.25" min="0" max="14" class="w-full bg-transparent text-xl font-semibold sf-num text-[#0A84FF] focus:outline-none" />
+                  </div>
+                </div>
+
+                <div class="apple-inset p-3.5">
+                  <div class="flex items-center justify-between text-[12px] mb-2">
+                    <span class="font-medium text-[#8E8E93]">Focus &amp; Energy</span>
+                    <span id="pulseEnergyVal" class="font-semibold sf-num text-white">4 / 5</span>
+                  </div>
+                  <input id="pulseEnergy" type="range" min="1" max="5" value="4" class="w-full" />
+                </div>
+
+                <div class="apple-inset divide-y divide-white/[0.06]">
+                  <div class="px-4 py-3 flex items-center justify-between gap-3">
+                    <div>
+                      <div class="text-[13px] font-medium text-white">Evening Nutrition</div>
+                      <div id="nutritionStatusText" class="text-[12px] text-[#30D158]">Clean · Locked</div>
+                    </div>
+                    <button id="toggleNutritionBtn" type="button" aria-label="Toggle Evening Nutrition" class="ios-switch on-green"></button>
+                  </div>
+                  <div class="px-4 py-3 flex items-center justify-between gap-3">
+                    <div>
+                      <div class="text-[13px] font-medium text-white">22:30 Sleep Lock</div>
+                      <div id="sleepLockStatusText" class="text-[12px] text-[#0A84FF]">On Track</div>
+                    </div>
+                    <button id="toggleSleepLockBtn" type="button" aria-label="Toggle Sleep Lock" class="ios-switch on-blue"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-white/[0.06] flex items-center justify-between text-[12px] text-[#8E8E93]">
+              <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#30D158]"></span>Controlled by Jarvis</span>
+              <span>Auto-saved</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: ACADEMICS ================= -->
+    <section id="tab-academics" class="tab-panel hidden space-y-7">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-[13px] font-medium text-[#8E8E93] mb-1">CBSE Class 10 · Target 500 / 500</p>
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">Academics</h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <select id="examSelect" class="bg-[#1C1C1E] border border-white/[0.1] rounded-full px-4 py-2 text-[13px] font-medium text-white focus:outline-none focus:border-[#0A84FF]">
+            <option value="pb1">Pre-Board 1 (Dec 10–23)</option>
+            <option value="pb2">Pre-Board 2</option>
+            <option value="pb3">Pre-Board 3</option>
+          </select>
+          <div class="px-4 py-2 rounded-full bg-[#0A84FF]/15 border border-[#0A84FF]/30 text-[13px] sf-num text-[#64D2FF]">
+            Projected <strong id="projectedTotal" class="text-white ml-1">-- / 500</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 apple-card p-6">
+          <div class="mb-3">
+            <h2 class="text-[17px] font-semibold tracking-tight text-white">Subject Mastery Progress</h2>
+            <p class="text-[12px] text-[#8E8E93]">Weighted completion across all 5 subjects.</p>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="academicsMasteryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 apple-card p-6">
+          <div class="mb-3">
+            <h2 class="text-[17px] font-semibold tracking-tight text-white">Pre-Board 1–3 Trajectory</h2>
+            <p class="text-[12px] text-[#8E8E93]">Theory scores (/80) across exams.</p>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="academicsScoreChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-3 apple-card p-6">
+          <div class="mb-3">
+            <h2 class="text-[17px] font-semibold tracking-tight text-white">Error Breakdown</h2>
+            <p class="text-[12px] text-[#8E8E93]">Root cause of lost marks.</p>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="mistakePieChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="apple-card p-6">
+        <div class="mb-4">
+          <h2 class="text-[18px] font-semibold tracking-tight text-white">Exam Scoreboard</h2>
+          <p class="text-[13px] text-[#8E8E93]">Enter theory scores out of 80. Internal assessment (20 per subject) is added automatically.</p>
+        </div>
+        <div id="scoreboardGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-3.5"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 apple-card p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-[18px] font-semibold tracking-tight text-white">Chapter Mastery</h2>
+              <p class="text-[13px] text-[#8E8E93]">Tap any chapter to advance through the 7 mastery stages.</p>
+            </div>
+            <div id="subjectFilterBtns" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="flex items-center justify-between text-[12px] mb-2">
+            <span id="subjectMasteryLabel" class="text-[#8E8E93]">Maths</span>
+            <span id="subjectMasteryPct" class="font-semibold sf-num text-[#30D158]">0% Mastered</span>
+          </div>
+          <div class="h-1.5 rounded-full bg-white/[0.08] overflow-hidden mb-5">
+            <div id="subjectMasteryBar" class="h-full bg-gradient-to-r from-[#0A84FF] to-[#30D158] transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="chapterList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="lg:col-span-5 apple-card p-6 flex flex-col">
+          <div class="mb-4">
+            <h2 class="text-[18px] font-semibold tracking-tight text-white">48h Mistake Ledger</h2>
+            <p class="text-[13px] text-[#8E8E93]">Log missed questions after a 5-minute struggle. Clear only after a blank-page re-solve.</p>
+          </div>
+
+          <div class="space-y-2.5 mb-4 pb-4 border-b border-white/[0.07]">
+            <div class="grid grid-cols-2 gap-2.5">
+              <input id="mistakeChapter" type="text" placeholder="Chapter (e.g. Ch 8 Trig)" class="bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[13px] text-white placeholder-[#636366] focus:outline-none focus:border-[#0A84FF]" />
+              <select id="mistakeType" class="bg-black/50 border border-white/[0.1] rounded-xl px-3 py-2.5 text-[13px] text-[#E5E5EA] focus:outline-none focus:border-[#0A84FF]">
+                <option value="Conceptual">Conceptual</option>
+                <option value="Formula">Wrong Formula</option>
+                <option value="Calculation">Calculation</option>
+                <option value="Reading">Careless Reading</option>
+                <option value="Time">Time / Speed</option>
+              </select>
+            </div>
+            <div class="flex gap-2">
+              <input id="mistakeNote" type="text" placeholder="What went wrong &amp; correct method..." class="flex-1 bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[13px] text-white placeholder-[#636366] focus:outline-none focus:border-[#0A84FF]" />
+              <button id="addMistakeBtn" class="px-4 py-2.5 rounded-xl bg-[#FF375F] hover:bg-[#FF5C7C] text-white text-[13px] font-semibold transition shrink-0">Log</button>
+            </div>
+          </div>
+
+          <div class="segmented-track inline-flex self-start mb-4">
+            <button data-mfilter="pending" class="mfilter-btn px-3.5 py-1 rounded-full text-[12px] font-medium">Pending Retry</button>
+            <button data-mfilter="cleared" class="mfilter-btn px-3.5 py-1 rounded-full text-[12px] font-medium">Cleared</button>
+          </div>
+
+          <div id="mistakeList" class="space-y-2.5 flex-1 max-h-[310px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: GYM & BODY (HEVY-INSPIRED + SEPARATE GRAPHS + MEASUREMENTS) ================= -->
+    <section id="tab-athleticism" class="tab-panel hidden space-y-7">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-[13px] font-medium text-[#8E8E93] mb-1">Hevy-Style Logger · Recomposition · Measurements</p>
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">Gym &amp; Body</h1>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button data-preset="upper" class="preset-btn px-3.5 py-1.5 rounded-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-white transition">Upper &amp; Pull-Ups</button>
+          <button data-preset="sprints" class="preset-btn px-3.5 py-1.5 rounded-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-white transition">Sprints &amp; Lower</button>
+          <button data-preset="db" class="preset-btn px-3.5 py-1.5 rounded-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-white transition">4kg Dumbbell</button>
+        </div>
+      </div>
+
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="apple-card p-5">
+          <div class="text-[12px] font-medium text-[#8E8E93] mb-1">Body Weight</div>
+          <div id="athCurrentWeight" class="text-3xl font-bold sf-num text-white">66.0 kg</div>
+          <div class="text-[12px] text-[#30D158] font-medium mt-1">Target 53.0 kg</div>
+          <div class="mt-3 h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+            <div id="athWeightBar" class="h-full bg-[#30D158] rounded-full" style="width: 4%"></div>
+          </div>
+        </div>
+
+        <div class="apple-card p-5">
+          <div class="text-[12px] font-medium text-[#8E8E93] mb-1">Waist &amp; Chest</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="athWaistVal" class="text-2xl font-bold sf-num text-white">84 cm</span>
+            <span class="text-[#636366]">/</span>
+            <span id="athChestVal" class="text-2xl font-bold sf-num text-[#0A84FF]">90 cm</span>
+          </div>
+          <div class="text-[12px] text-[#8E8E93] mt-2">Latest tape check</div>
+        </div>
+
+        <div class="apple-card p-5">
+          <div class="text-[12px] font-medium text-[#8E8E93] mb-1">Sprint PRs (60m / 100m)</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="athSprint60" class="text-2xl font-bold sf-num text-white">8.10s</span>
+            <span class="text-[#636366]">/</span>
+            <span id="athSprint100" class="text-2xl font-bold sf-num text-[#30D158]">13.40s</span>
+          </div>
+          <div class="text-[12px] text-[#8E8E93] mt-2">Explosive speed</div>
+        </div>
+
+        <div class="apple-card p-5">
+          <div class="text-[12px] font-medium text-[#8E8E93] mb-1">Strength &amp; Avg Sleep</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="athPullups" class="text-2xl font-bold sf-num text-white">6</span>
+            <span class="text-[11px] text-[#8E8E93]">pull</span>
+            <span class="text-[#636366]">·</span>
+            <span id="athPushups" class="text-2xl font-bold sf-num text-[#0A84FF]">28</span>
+            <span class="text-[11px] text-[#8E8E93]">push</span>
+          </div>
+          <div id="athAvgSleep" class="text-[12px] text-[#9E9CFF] font-medium mt-2">Avg Sleep: 8.0 h</div>
+        </div>
+      </div>
+
+      <!-- HEVY-INSPIRED WORKOUT LOGGER + WORKOUT FEED -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 apple-card p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-[18px] font-semibold tracking-tight text-white">Hevy Workout Logger</h2>
+              <p class="text-[13px] text-[#8E8E93]">Log sets, reps, and load. Tap the check pill as you complete each set.</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="px-3 py-1.5 rounded-full bg-[#0A84FF]/15 text-[#409CFF] text-[12px] font-semibold sf-num">
+                <span id="hevyVolumeTotal">0</span> kg vol
+              </div>
+              <div class="px-3 py-1.5 rounded-full bg-[#30D158]/15 text-[#30D158] text-[12px] font-semibold sf-num">
+                <span id="hevySetsDone">0</span> sets
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="hevyWorkoutTitle" type="text" value="Upper Calisthenics &amp; 4kg DB" placeholder="Workout title..." class="flex-1 bg-black/50 border border-white/[0.1] rounded-xl px-4 py-2 text-[13px] font-medium text-white focus:outline-none focus:border-[#0A84FF]" />
+            <input id="hevyNewExInput" type="text" placeholder="Add exercise (e.g. Chin-Ups)" class="flex-1 bg-black/50 border border-white/[0.1] rounded-xl px-4 py-2 text-[13px] text-white placeholder-[#636366] focus:outline-none focus:border-[#0A84FF]" />
+            <button id="hevyAddExBtn" class="px-4 py-2 rounded-xl bg-[#2C2C2E] hover:bg-[#3A3A3C] text-white text-[13px] font-medium transition shrink-0">+ Exercise</button>
+          </div>
+
+          <!-- Active Exercises Container -->
+          <div id="hevyExercisesContainer" class="space-y-4 max-h-[380px] overflow-y-auto pr-1"></div>
+
+          <div class="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-3">
+            <button id="hevyClearBtn" class="px-4 py-2.5 rounded-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#A1A1A6] hover:text-white transition">Reset Sets</button>
+            <button id="hevyFinishBtn" class="px-6 py-2.5 rounded-full bg-[#30D158] hover:bg-[#4CD964] text-black text-[13px] font-semibold transition shadow-lg shadow-[#30D158]/20">
+              Finish &amp; Save Workout
+            </button>
+          </div>
+        </div>
+
+        <!-- Hevy Workout Feed + PR Quick Update -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="apple-card p-6">
+            <h2 class="text-[18px] font-semibold tracking-tight text-white mb-1">Recent Workouts</h2>
+            <p class="text-[12px] text-[#8E8E93] mb-4">Completed sessions with volume &amp; set count.</p>
+            <div id="workoutHistoryList" class="space-y-2.5 max-h-56 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="apple-card p-6 space-y-3.5">
+            <div>
+              <h2 class="text-[16px] font-semibold text-white">Update Sprint &amp; Max Rep PRs</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="apple-inset p-3">
+                <label for="pr60m" class="block text-[11px] text-[#8E8E93] mb-1">60m Sprint (s)</label>
+                <input id="pr60m" type="number" step="0.01" placeholder="7.85" class="w-full bg-transparent text-sm font-semibold sf-num text-white focus:outline-none" />
+              </div>
+              <div class="apple-inset p-3">
+                <label for="pr100m" class="block text-[11px] text-[#8E8E93] mb-1">100m Sprint (s)</label>
+                <input id="pr100m" type="number" step="0.01" placeholder="12.90" class="w-full bg-transparent text-sm font-semibold sf-num text-white focus:outline-none" />
+              </div>
+              <div class="apple-inset p-3">
+                <label for="prPullups" class="block text-[11px] text-[#8E8E93] mb-1">Max Pull-Ups</label>
+                <input id="prPullups" type="number" step="1" placeholder="8" class="w-full bg-transparent text-sm font-semibold sf-num text-white focus:outline-none" />
+              </div>
+              <div class="apple-inset p-3">
+                <label for="prPushups" class="block text-[11px] text-[#8E8E93] mb-1">Max Push-Ups</label>
+                <input id="prPushups" type="number" step="1" placeholder="35" class="w-full bg-transparent text-sm font-semibold sf-num text-white focus:outline-none" />
+              </div>
+            </div>
+            <input id="workoutNote" type="text" placeholder="Optional quick session note..." class="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2 text-[12px] text-white placeholder-[#636366] focus:outline-none focus:border-[#30D158]" />
+            <button id="saveAthleticismBtn" class="w-full py-2.5 rounded-full bg-white text-black hover:bg-[#E5E5EA] text-[13px] font-semibold transition">Save PRs</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEPARATE DEDICATED AESTHETIC GRAPHS FOR WEIGHT AND SLEEP -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="apple-card p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-[18px] font-semibold tracking-tight text-white">Body Weight Curve</h2>
+              <p class="text-[12px] text-[#8E8E93]">Dedicated weight trend (kg) toward your 53.0 kg cut.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#30D158]/15 text-[#30D158] sf-num">Target 53 kg</span>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="weightChart"></canvas>
+          </div>
+        </div>
+
+        <div class="apple-card p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-[18px] font-semibold tracking-tight text-white">Sleep Recovery Curve</h2>
+              <p class="text-[12px] text-[#8E8E93]">Dedicated nightly sleep duration (hrs) vs. 8.0h recovery line.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#5E5CE6]/20 text-[#9E9CFF] sf-num">Target 8–9h</span>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="sleepChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- BODY MEASUREMENTS TRACKER + GRAPH -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 apple-card p-6 space-y-4">
+          <div>
+            <h2 class="text-[18px] font-semibold tracking-tight text-white">Body Measurements</h2>
+            <p class="text-[12px] text-[#8E8E93]">Track tape measurements (cm) weekly to verify fat loss vs. muscle gain.</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div class="apple-inset p-3">
+              <label for="measWaist" class="block text-[11px] text-[#8E8E93] mb-1">Waist (cm)</label>
+              <input id="measWaist" type="number" step="0.5" placeholder="84.0" class="w-full bg-transparent text-base font-semibold sf-num text-[#30D158] focus:outline-none" />
+            </div>
+            <div class="apple-inset p-3">
+              <label for="measChest" class="block text-[11px] text-[#8E8E93] mb-1">Chest (cm)</label>
+              <input id="measChest" type="number" step="0.5" placeholder="90.0" class="w-full bg-transparent text-base font-semibold sf-num text-[#0A84FF] focus:outline-none" />
+            </div>
+            <div class="apple-inset p-3">
+              <label for="measShoulders" class="block text-[11px] text-[#8E8E93] mb-1">Shoulders</label>
+              <input id="measShoulders" type="number" step="0.5" placeholder="108.0" class="w-full bg-transparent text-base font-semibold sf-num text-[#9E9CFF] focus:outline-none" />
+            </div>
+            <div class="apple-inset p-3">
+              <label for="measArms" class="block text-[11px] text-[#8E8E93] mb-1">Arms (cm)</label>
+              <input id="measArms" type="number" step="0.5" placeholder="31.5" class="w-full bg-transparent text-base font-semibold sf-num text-[#FF9F0A] focus:outline-none" />
+            </div>
+            <div class="apple-inset p-3">
+              <label for="measThighs" class="block text-[11px] text-[#8E8E93] mb-1">Thighs (cm)</label>
+              <input id="measThighs" type="number" step="0.5" placeholder="54.0" class="w-full bg-transparent text-base font-semibold sf-num text-[#FF375F] focus:outline-none" />
+            </div>
+            <div class="apple-inset p-3">
+              <label for="measDate" class="block text-[11px] text-[#8E8E93] mb-1">Date</label>
+              <input id="measDate" type="date" value="2026-12-04" class="w-full bg-transparent text-[11px] mono-num text-white focus:outline-none" />
+            </div>
+          </div>
+          <button id="saveMeasurementsBtn" class="w-full py-2.5 rounded-full bg-[#0A84FF] hover:bg-[#409CFF] text-white text-[13px] font-semibold transition">
+            Log Measurements
+          </button>
+        </div>
+
+        <div class="lg:col-span-7 apple-card p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-[18px] font-semibold tracking-tight text-white">Measurements Trend</h2>
+              <p class="text-[12px] text-[#8E8E93]">Waist, Chest, and Arms progression (cm) over time.</p>
+            </div>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="measurementsChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden compatibility canvases for previous checks -->
+      <div class="hidden"><canvas id="bodyChart"></canvas><canvas id="strengthChart"></canvas></div>
+    </section>
+
+    <!-- ================= TAB 4: GOALS ================= -->
+    <section id="tab-goals" class="tab-panel hidden space-y-7">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-[13px] font-medium text-[#8E8E93] mb-1">North Star Milestones · 2-Pillar Focus</p>
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">Goals</h1>
+        </div>
+        <div id="goalsSummaryPill" class="px-4 py-2 rounded-full bg-[#30D158]/15 border border-[#30D158]/30 text-[13px] font-medium text-[#30D158] sf-num">
+          4 Active Goals
+        </div>
+      </div>
+
+      <!-- Goals Cards Grid -->
+      <div id="goalsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+
+      <!-- Add New Goal Form -->
+      <div class="apple-card p-6">
+        <h2 class="text-[18px] font-semibold tracking-tight text-white mb-1">Add New Goal</h2>
+        <p class="text-[13px] text-[#8E8E93] mb-4">Define a measurable target with a clear numeric milestone.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <input id="goalTitleInput" type="text" placeholder="Goal title (e.g. Score 80/80 in Maths Pre-Board 2)" class="sm:col-span-4 bg-black/50 border border-white/[0.1] rounded-xl px-4 py-2.5 text-[13px] text-white placeholder-[#636366] focus:outline-none focus:border-[#0A84FF]" />
+          <select id="goalPillarInput" class="sm:col-span-2 bg-black/50 border border-white/[0.1] rounded-xl px-3 py-2.5 text-[13px] text-[#E5E5EA] focus:outline-none focus:border-[#0A84FF]">
+            <option value="Academics">Academics</option>
+            <option value="Physique">Physique</option>
+            <option value="Athleticism">Athleticism</option>
+          </select>
+          <input id="goalCurrentInput" type="number" step="0.1" placeholder="Current" class="sm:col-span-2 bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[13px] sf-num text-white placeholder-[#636366] focus:outline-none focus:border-[#0A84FF]" />
+          <input id="goalTargetInput" type="number" step="0.1" placeholder="Target" class="sm:col-span-2 bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[13px] sf-num text-white placeholder-[#636366] focus:outline-none focus:border-[#0A84FF]" />
+          <button id="addGoalBtn" class="sm:col-span-2 py-2.5 rounded-full bg-white text-black hover:bg-[#E5E5EA] text-[13px] font-semibold transition">Create Goal</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: TRENDS & SYNC ================= -->
+    <section id="tab-telemetry" class="tab-panel hidden space-y-7">
+      <div>
+        <p class="text-[13px] font-medium text-[#8E8E93] mb-1">Performance Analytics</p>
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">Trends</h1>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 apple-card p-6">
+          <div class="mb-4">
+            <h2 class="text-[18px] font-semibold tracking-tight text-white">Focus Output vs. Energy</h2>
+            <p class="text-[13px] text-[#8E8E93]">Deep study hours correlated against daily energy ratings.</p>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="telemetryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 apple-card p-6">
+          <div class="mb-4">
+            <h2 class="text-[18px] font-semibold tracking-tight text-white">Habit Compliance Scorecard</h2>
+            <p class="text-[13px] text-[#8E8E93]">Rolling adherence % across Nutrition, Sleep Lock, Study, and Protein.</p>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="adherenceChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="apple-card p-6">
+        <div class="mb-4">
+          <h2 class="text-[18px] font-semibold tracking-tight text-white mb-1">28-Day Consistency</h2>
+          <p class="text-[13px] text-[#8E8E93]">Every logged day lights up — Standard or Bad-Day Floor.</p>
+        </div>
+        <div id="heatmapGrid" class="grid grid-cols-7 sm:grid-cols-14 gap-2"></div>
+      </div>
+    </section>
+  </main>
+
+
+  <!-- MOBILE NATIVE APPLE BOTTOM TAB BAR -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-black/85 backdrop-blur-2xl backdrop-saturate-150 border-t border-white/[0.1] px-2 pt-2 pb-3" aria-label="Mobile navigation">
+    <div class="grid grid-cols-5 gap-1">
+      <button data-tab="command" class="tab-btn active flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium">
+        <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Summary</span>
+      </button>
+      <button data-tab="academics" class="tab-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium">
+        <i data-lucide="book-open" class="w-4 h-4"></i><span>Study</span>
+      </button>
+      <button data-tab="athleticism" class="tab-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium">
+        <i data-lucide="dumbbell" class="w-4 h-4"></i><span>Gym</span>
+      </button>
+      <button data-tab="goals" class="tab-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium">
+        <i data-lucide="target" class="w-4 h-4"></i><span>Goals</span>
+      </button>
+      <button data-tab="telemetry" class="tab-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium">
+        <i data-lucide="activity" class="w-4 h-4"></i><span>Trends</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- APPLE DYNAMIC PILL TOAST -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-full bg-[#1C1C1E]/95 backdrop-blur-xl border border-white/[0.14] text-[13px] font-medium text-white shadow-2xl flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-[#30D158]"></span>
+    <span id="toastMsg">Saved</span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'apex_life_os_clean_v1';
+      const SHEET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxtIt6IfG6TsD1LpyJzUAUecfhtltR2HZw4LnVnilCrhuJi8BJHJFIJYMGwL-7eOrYa/exec';
+      const STAGES = [
+        { label: 'Not Started', bg: 'bg-white/[0.06]', text: 'text-[#8E8E93]', border: 'border-white/[0.08]' },
+        { label: 'Learning', bg: 'bg-[#64D2FF]/15', text: 'text-[#64D2FF]', border: 'border-[#64D2FF]/30' },
+        { label: 'NCERT Done', bg: 'bg-[#0A84FF]/15', text: 'text-[#409CFF]', border: 'border-[#0A84FF]/30' },
+        { label: 'Practice Done', bg: 'bg-[#5E5CE6]/20', text: 'text-[#9E9CFF]', border: 'border-[#5E5CE6]/35' },
+        { label: 'Test Done', bg: 'bg-[#FF9F0A]/15', text: 'text-[#FF9F0A]', border: 'border-[#FF9F0A]/30' },
+        { label: 'Revision Due', bg: 'bg-[#FF375F]/15', text: 'text-[#FF375F]', border: 'border-[#FF375F]/30' },
+        { label: 'Mastered', bg: 'bg-[#30D158]/20', text: 'text-[#30D158]', border: 'border-[#30D158]/40' }
+      ];
+
+      const PREBOARD_1 = [
+        { date: '2026-12-10', label: 'Dec 10 · Thu', subject: 'Tamil (006)', short: 'Tamil' },
+        { date: '2026-12-14', label: 'Dec 14 · Mon', subject: 'Social Science', short: 'SST' },
+        { date: '2026-12-17', label: 'Dec 17 · Thu', subject: 'Science (086)', short: 'Science' },
+        { date: '2026-12-21', label: 'Dec 21 · Mon', subject: 'Maths Std (041)', short: 'Maths' },
+        { date: '2026-12-23', label: 'Dec 23 · Wed', subject: 'English (184)', short: 'English' }
+      ];
+
+      const HEVY_PRESETS = {
+        upper: {
+          title: 'Upper Calisthenics & 4kg DB',
+          exercises: [
+            { id: 'ex1', name: 'Strict Pull-Ups', sets: [{ kg: 0, reps: 6, done: false }, { kg: 0, reps: 5, done: false }, { kg: 0, reps: 5, done: false }] },
+            { id: 'ex2', name: 'Push-Ups (Slow Eccentric)', sets: [{ kg: 0, reps: 20, done: false }, { kg: 0, reps: 18, done: false }, { kg: 0, reps: 15, done: false }] },
+            { id: 'ex3', name: '4kg DB Lateral Raises', sets: [{ kg: 4, reps: 15, done: false }, { kg: 4, reps: 15, done: false }, { kg: 4, reps: 15, done: false }] }
+          ]
+        },
+        sprints: {
+          title: 'Sprint Speed & Explosive Lower',
+          exercises: [
+            { id: 'ex4', name: '60m Maximal Sprints (Full Rest)', sets: [{ kg: 0, reps: 1, done: false }, { kg: 0, reps: 1, done: false }, { kg: 0, reps: 1, done: false }, { kg: 0, reps: 1, done: false }] },
+            { id: 'ex5', name: 'Bulgarian Split Squats (4kg DB)', sets: [{ kg: 8, reps: 12, done: false }, { kg: 8, reps: 12, done: false }, { kg: 8, reps: 12, done: false }] }
+          ]
+        },
+        db: {
+          title: '4kg Dumbbell Conditioning',
+          exercises: [
+            { id: 'ex6', name: '4kg DB Overhead Press', sets: [{ kg: 8, reps: 15, done: false }, { kg: 8, reps: 15, done: false }, { kg: 8, reps: 15, done: false }] },
+            { id: 'ex7', name: '4kg DB Hammer Curls', sets: [{ kg: 8, reps: 16, done: false }, { kg: 8, reps: 16, done: false }, { kg: 8, reps: 16, done: false }] }
+          ]
+        }
+      };
+
+      const DEFAULT_STATE = {
+        floorMode: false,
+        summaryMetric: 'study',
+        syncUrl: '',
+        todayBlocks: [],
+        todayPulse: {
+          date: '2026-12-04',
+          weight: '',
+          sleep: '',
+          protein: '',
+          studyHrs: '',
+          energy: 3,
+          nutritionClean: true,
+          sleepLockHit: true
+        },
+        pulseHistory: [],
+        scores: {
+          pb1: { Tamil: '', SST: '', Science: '', Maths: '', English: '' },
+          pb2: { Tamil: '', SST: '', Science: '', Maths: '', English: '' },
+          pb3: { Tamil: '', SST: '', Science: '', Maths: '', English: '' }
+        },
+        activeSubject: 'Maths',
+        chapters: {
+          Maths: [
+            { name: 'Ch 1 Real Numbers', stage: 0 },
+            { name: 'Ch 2 Polynomials', stage: 0 },
+            { name: 'Ch 3 Linear Equations', stage: 0 },
+            { name: 'Ch 4 Quadratic Equations', stage: 0 },
+            { name: 'Ch 5 Arithmetic Progressions', stage: 0 },
+            { name: 'Ch 6 Triangles', stage: 0 },
+            { name: 'Ch 7 Coordinate Geometry', stage: 0 },
+            { name: 'Ch 8 Intro to Trigonometry', stage: 0 },
+            { name: 'Ch 9 Applications of Trig', stage: 0 },
+            { name: 'Ch 10 Circles', stage: 0 },
+            { name: 'Ch 11 Areas Related to Circles', stage: 0 },
+            { name: 'Ch 12 Surface Areas & Volumes', stage: 0 },
+            { name: 'Ch 13 Statistics', stage: 0 },
+            { name: 'Ch 14 Probability', stage: 0 }
+          ],
+          Science: [
+            { name: 'Ch 1 Chemical Reactions', stage: 0 },
+            { name: 'Ch 2 Acids, Bases & Salts', stage: 0 },
+            { name: 'Ch 3 Metals & Non-Metals', stage: 0 },
+            { name: 'Ch 4 Carbon & Compounds', stage: 0 },
+            { name: 'Ch 5 Life Processes', stage: 0 },
+            { name: 'Ch 6 Control & Coordination', stage: 0 },
+            { name: 'Ch 7 Reproduction', stage: 0 },
+            { name: 'Ch 8 Heredity', stage: 0 },
+            { name: 'Ch 9 Light: Reflection & Refraction', stage: 0 },
+            { name: 'Ch 10 Human Eye', stage: 0 },
+            { name: 'Ch 11 Electricity', stage: 0 },
+            { name: 'Ch 12 Magnetic Effects', stage: 0 },
+            { name: 'Ch 13 Our Environment', stage: 0 }
+          ],
+          SST: [
+            { name: 'History: Nationalism in Europe', stage: 0 },
+            { name: 'History: Nationalism in India', stage: 0 },
+            { name: 'History: Print Culture', stage: 0 },
+            { name: 'Geo: Resources & Agriculture', stage: 0 },
+            { name: 'Geo: Minerals & Manufacturing', stage: 0 },
+            { name: 'Civics: Power Sharing & Federalism', stage: 0 },
+            { name: 'Civics: Political Parties & Outcomes', stage: 0 },
+            { name: 'Econ: Development & Sectors', stage: 0 },
+            { name: 'Econ: Money, Credit & Globalisation', stage: 0 }
+          ],
+          Tamil: [
+            { name: 'Iyal 1–3 Prose & Poetry', stage: 0 },
+            { name: 'Iyal 4–6 Prose & Poetry', stage: 0 },
+            { name: 'Iyal 7–9 Prose & Poetry', stage: 0 },
+            { name: 'Ilakkanam (Grammar)', stage: 0 },
+            { name: 'Katturai & Letter Formats', stage: 0 }
+          ],
+          English: [
+            { name: 'First Flight: Prose', stage: 0 },
+            { name: 'First Flight: Poetry', stage: 0 },
+            { name: 'Footprints Without Feet', stage: 0 },
+            { name: 'Grammar & Editing', stage: 0 },
+            { name: 'Analytical Paragraph & Letters', stage: 0 }
+          ]
+        },
+        mistakes: [],
+        mistakeFilter: 'pending',
+        activeWorkout: { title: '', exercises: [] },
+        athleticism: {
+          sprint60: '',
+          sprint100: '',
+          pullups: 0,
+          pushups: 0,
+          sessions: []
+        },
+        measurements: [],
+        goals: []
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return Object.assign({}, DEFAULT_STATE, JSON.parse(raw));
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      let state = loadState();
+      const charts = {};
+
+      function destroyChart(key) {
+        if (charts[key]) { charts[key].destroy(); charts[key] = null; }
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastMsg').textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+      }
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => fallbackCopy(text, label));
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast(label); } catch (e) { showToast('Copy unavailable'); }
+        document.body.removeChild(ta);
+      }
+
+      function daysUntil(isoDate) {
+        const base = new Date('2026-12-04T00:00:00');
+        const target = new Date(isoDate + 'T00:00:00');
+        return Math.max(0, Math.round((target - base) / (1000 * 60 * 60 * 24)));
+      }
+
+      function sortedHistory() {
+        return [...state.pulseHistory].sort((a, b) => a.date.localeCompare(b.date));
+      }
+
+      function makeGrad(ctx, topColor, bottomColor) {
+        const g = ctx.getContext('2d').createLinearGradient(0, 0, 0, 240);
+        g.addColorStop(0, topColor);
+        g.addColorStop(1, bottomColor);
+        return g;
+      }
+
+      function appleTooltip() {
+        return {
+          backgroundColor: 'rgba(28, 28, 30, 0.96)',
+          titleColor: '#FFFFFF',
+          bodyColor: '#D1D1D6',
+          borderColor: 'rgba(255,255,255,0.12)',
+          borderWidth: 1,
+          padding: 10,
+          cornerRadius: 12,
+          displayColors: true
+        };
+      }
+
+      function goalPct(g) {
+        if (g.lowerBetter) {
+          const start = Number(g.start || (g.current + 5));
+          const span = start - g.target;
+          if (span <= 0) return 100;
+          return Math.max(4, Math.min(100, Math.round(((start - g.current) / span) * 100)));
+        }
+        return g.target > 0 ? Math.max(0, Math.min(100, Math.round((g.current / g.target) * 100))) : 0;
+      }
+
+      function buildJarvisLine() {
+        const p = state.todayPulse;
+        const doneCount = state.todayBlocks.filter(b => b.done).length;
+        const pendingM = state.mistakes.filter(m => !m.cleared).length;
+        const lastM = state.measurements[state.measurements.length - 1];
+        const waistStr = lastM ? `${lastM.waist}cm` : '--';
+        return `APEX LOG [${p.date}] | Weight: ${p.weight || '--'}kg | Waist: ${waistStr} | Sleep: ${p.sleep || '--'}h (Lock: ${p.sleepLockHit ? 'YES' : 'NO'}) | Protein: ${p.protein || '--'}g | Nutrition: ${p.nutritionClean ? 'CLEAN' : 'SLIP'} | Study: ${p.studyHrs || 0}h | Blocks: ${doneCount}/${state.todayBlocks.length} | FloorMode: ${state.floorMode ? 'ON' : 'OFF'} | Energy: ${p.energy}/5 | PendingMistakes: ${pendingM}`;
+      }
+
+      /* ========== CHART RENDERERS ========== */
+      function renderSummaryChart() {
+        const ctx = document.getElementById('summaryChart');
+        if (!ctx) return;
+        destroyChart('summary');
+        const hist = sortedHistory().slice(-14);
+        const labels = hist.map(x => x.date.slice(5));
+
+        document.querySelectorAll('.sum-metric-btn').forEach(b => {
+          const act = b.getAttribute('data-summary-metric') === state.summaryMetric;
+          b.className = act
+            ? 'sum-metric-btn px-3.5 py-1 rounded-full text-[12px] font-medium bg-[#2C2C2E] text-white shadow'
+            : 'sum-metric-btn px-3.5 py-1 rounded-full text-[12px] font-medium text-[#8E8E93] hover:text-white';
+        });
+
+        const isStudy = state.summaryMetric === 'study';
+        const color = isStudy ? '#0A84FF' : '#30D158';
+        const grad = isStudy
+          ? makeGrad(ctx, 'rgba(10,132,255,0.34)', 'rgba(10,132,255,0.01)')
+          : makeGrad(ctx, 'rgba(48,209,88,0.32)', 'rgba(48,209,88,0.01)');
+
+        charts.summary = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: isStudy ? 'Deep Study (hrs)' : 'Protein (g)',
+              data: hist.map(x => isStudy ? (Number(x.studyHrs) || 0) : (Number(x.protein) || 0)),
+              borderColor: color,
+              backgroundColor: grad,
+              borderWidth: 3,
+              fill: true,
+              tension: 0.42,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              pointBackgroundColor: color,
+              pointBorderColor: '#000000',
+              pointBorderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: appleTooltip() },
+            scales: {
+              x: { ticks: { color: '#8E8E93', font: { size: 11 } }, grid: { display: false }, border: { display: false } },
+              y: { beginAtZero: true, ticks: { color: '#8E8E93', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' }, border: { display: false } }
+            }
+          }
+        });
+      }
+
+      function renderAcademicsCharts() {
+        const mCtx = document.getElementById('academicsMasteryChart');
+        if (mCtx) {
+          destroyChart('acadMastery');
+          const subs = Object.keys(state.chapters);
+          const pcts = subs.map(s => {
+            const list = state.chapters[s];
+            const score = list.reduce((acc, c) => acc + c.stage, 0);
+            return list.length ? Math.round((score / (list.length * 6)) * 100) : 0;
+          });
+          charts.acadMastery = new Chart(mCtx, {
+            type: 'bar',
+            data: {
+              labels: subs,
+              datasets: [{
+                label: 'Weighted Mastery %',
+                data: pcts,
+                backgroundColor: pcts.map(v => v >= 75 ? '#30D158' : v >= 50 ? '#0A84FF' : '#FF9F0A'),
+                borderRadius: 10,
+                barThickness: 18
+              }]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false }, tooltip: appleTooltip() },
+              scales: {
+                x: { min: 0, max: 100, ticks: { color: '#8E8E93', callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.05)' }, border: { display: false } },
+                y: { ticks: { color: '#F5F5F7', font: { weight: '500' } }, grid: { display: false }, border: { display: false } }
+              }
+            }
+          });
+        }
+
+        const sCtx = document.getElementById('academicsScoreChart');
+        if (sCtx) {
+          destroyChart('acadScores');
+          const subs = ['Tamil', 'SST', 'Science', 'Maths', 'English'];
+          charts.acadScores = new Chart(sCtx, {
+            type: 'bar',
+            data: {
+              labels: subs,
+              datasets: [
+                { label: 'PB 1', data: subs.map(s => Number(state.scores.pb1[s]) || 0), backgroundColor: '#0A84FF', borderRadius: 8 },
+                { label: 'PB 2', data: subs.map(s => Number(state.scores.pb2[s]) || 0), backgroundColor: '#5E5CE6', borderRadius: 8 },
+                { label: 'PB 3', data: subs.map(s => Number(state.scores.pb3[s]) || 0), backgroundColor: '#30D158', borderRadius: 8 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: '#A1A1A6', font: { size: 11 } } }, tooltip: appleTooltip() },
+              scales: {
+                x: { ticks: { color: '#8E8E93' }, grid: { display: false }, border: { display: false } },
+                y: { min: 0, max: 80, ticks: { color: '#8E8E93' }, grid: { color: 'rgba(255,255,255,0.05)' }, border: { display: false } }
+              }
+            }
+          });
+        }
+
+        const pCtx = document.getElementById('mistakePieChart');
+        if (pCtx) {
+          destroyChart('mistakePie');
+          const types = ['Conceptual', 'Formula', 'Calculation', 'Reading', 'Time'];
+          const counts = types.map(t => state.mistakes.filter(m => m.type === t).length);
+          const hasAny = counts.some(c => c > 0);
+          charts.mistakePie = new Chart(pCtx, {
+            type: 'doughnut',
+            data: {
+              labels: hasAny ? types : ['No Errors Yet'],
+              datasets: [{
+                data: hasAny ? counts : [1],
+                backgroundColor: hasAny ? ['#FF375F', '#FF9F0A', '#0A84FF', '#5E5CE6', '#30D158'] : ['rgba(255,255,255,0.08)'],
+                borderWidth: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '68%',
+              plugins: { legend: { position: 'bottom', labels: { color: '#A1A1A6', boxWidth: 10, font: { size: 11 } } }, tooltip: appleTooltip() }
+            }
+          });
+        }
+      }
+
+      function renderGymBodyCharts() {
+        const hist = sortedHistory();
+        const labels = hist.map(x => x.date.slice(5));
+
+        // 1. Dedicated Weight Graph
+        const wCtx = document.getElementById('weightChart');
+        if (wCtx) {
+          destroyChart('weight');
+          charts.weight = new Chart(wCtx, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [{
+                label: 'Weight (kg)',
+                data: hist.map(x => Number(x.weight) || null),
+                borderColor: '#30D158',
+                backgroundColor: makeGrad(wCtx, 'rgba(48,209,88,0.34)', 'rgba(48,209,88,0.01)'),
+                borderWidth: 3,
+                fill: true,
+                tension: 0.42,
+                pointRadius: 4.5,
+                pointBackgroundColor: '#30D158',
+                pointBorderColor: '#000',
+                pointBorderWidth: 2
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false }, tooltip: appleTooltip() },
+              scales: {
+                x: { ticks: { color: '#8E8E93', font: { size: 11 } }, grid: { display: false }, border: { display: false } },
+                y: { ticks: { color: '#30D158', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' }, border: { display: false } }
+              }
+            }
+          });
+        }
+
+        // 2. Dedicated Sleep Graph
+        const sCtx = document.getElementById('sleepChart');
+        if (sCtx) {
+          destroyChart('sleep');
+          charts.sleep = new Chart(sCtx, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [{
+                label: 'Sleep (hrs)',
+                data: hist.map(x => Number(x.sleep) || null),
+                borderColor: '#5E5CE6',
+                backgroundColor: makeGrad(sCtx, 'rgba(94,92,230,0.36)', 'rgba(94,92,230,0.01)'),
+                borderWidth: 3,
+                fill: true,
+                tension: 0.42,
+                pointRadius: 4.5,
+                pointBackgroundColor: '#9E9CFF',
+                pointBorderColor: '#000',
+                pointBorderWidth: 2
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false }, tooltip: appleTooltip() },
+              scales: {
+                x: { ticks: { color: '#8E8E93', font: { size: 11 } }, grid: { display: false }, border: { display: false } },
+                y: { min: 4, max: 11, ticks: { color: '#9E9CFF', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' }, border: { display: false } }
+              }
+            }
+          });
+        }
+
+        // 3. Body Measurements Graph
+        const mCtx = document.getElementById('measurementsChart');
+        if (mCtx) {
+          destroyChart('measurements');
+          const ms = [...state.measurements].sort((a, b) => a.date.localeCompare(b.date));
+          charts.measurements = new Chart(mCtx, {
+            type: 'line',
+            data: {
+              labels: ms.map(x => x.date.slice(5)),
+              datasets: [
+                { label: 'Waist (cm)', data: ms.map(x => x.waist), borderColor: '#30D158', borderWidth: 2.5, tension: 0.4, pointRadius: 4 },
+                { label: 'Chest (cm)', data: ms.map(x => x.chest), borderColor: '#0A84FF', borderWidth: 2.5, tension: 0.4, pointRadius: 4 },
+                { label: 'Arms (cm)', data: ms.map(x => x.arms), borderColor: '#FF9F0A', borderWidth: 2.5, tension: 0.4, pointRadius: 4 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: '#A1A1A6', font: { size: 11 } } }, tooltip: appleTooltip() },
+              scales: {
+                x: { ticks: { color: '#8E8E93', font: { size: 11 } }, grid: { display: false }, border: { display: false } },
+                y: { ticks: { color: '#8E8E93', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' }, border: { display: false } }
+              }
+            }
+          });
+        }
+      }
+
+      function renderTelemetryCharts() {
+        const hist = sortedHistory();
+        const labels = hist.map(x => x.date.slice(5));
+
+        const tCtx = document.getElementById('telemetryChart');
+        if (tCtx) {
+          destroyChart('telemetry');
+          charts.telemetry = new Chart(tCtx, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                { label: 'Deep Study (hrs)', data: hist.map(x => Number(x.studyHrs) || 0), backgroundColor: '#0A84FF', borderRadius: 10, yAxisID: 'y' },
+                { label: 'Energy (1–5)', data: hist.map(x => Number(x.energy) || 0), type: 'line', borderColor: '#30D158', borderWidth: 2.5, tension: 0.4, yAxisID: 'y1', pointRadius: 4, pointBackgroundColor: '#30D158' }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: '#A1A1A6', font: { size: 12 } } }, tooltip: appleTooltip() },
+              scales: {
+                x: { ticks: { color: '#8E8E93' }, grid: { display: false }, border: { display: false } },
+                y: { beginAtZero: true, ticks: { color: '#0A84FF' }, grid: { color: 'rgba(255,255,255,0.05)' }, border: { display: false } },
+                y1: { position: 'right', min: 0, max: 5, ticks: { color: '#30D158' }, grid: { drawOnChartArea: false }, border: { display: false } }
+              }
+            }
+          });
+        }
+
+        const aCtx = document.getElementById('adherenceChart');
+        if (aCtx) {
+          destroyChart('adherence');
+          const totalDays = hist.length || 1;
+          const cleanPct = Math.round((hist.filter(x => x.nutritionClean).length / totalDays) * 100);
+          const sleepPct = Math.round((hist.filter(x => x.sleepLockHit !== false).length / totalDays) * 100);
+          const studyPct = Math.round((hist.filter(x => (Number(x.studyHrs) || 0) >= 2).length / totalDays) * 100);
+          const proteinPct = Math.round((hist.filter(x => (Number(x.protein) || 0) >= 100).length / totalDays) * 100);
+
+          charts.adherence = new Chart(aCtx, {
+            type: 'bar',
+            data: {
+              labels: ['Clean Nutrition', '22:30 Sleep Lock', 'Study ≥ 2h', 'Protein ≥ 100g'],
+              datasets: [{
+                label: 'Compliance %',
+                data: [cleanPct, sleepPct, studyPct, proteinPct],
+                backgroundColor: ['#30D158', '#5E5CE6', '#0A84FF', '#FF9F0A'],
+                borderRadius: 10,
+                barThickness: 32
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false }, tooltip: appleTooltip() },
+              scales: {
+                x: { ticks: { color: '#F5F5F7', font: { size: 11 } }, grid: { display: false }, border: { display: false } },
+                y: { min: 0, max: 100, ticks: { color: '#8E8E93', callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.05)' }, border: { display: false } }
+              }
+            }
+          });
+        }
+      }
+
+      /* ========== RENDER COMMAND / HOME ========== */
+      function renderPinterestHeatmap() {
+        const el = document.getElementById('homePinterestHeatmap');
+        if (!el) return;
+        const histMap = {};
+        state.pulseHistory.forEach(x => {
+          let lvl = 1;
+          if ((Number(x.studyHrs) || 0) >= 2.0) lvl++;
+          if (x.nutritionClean) lvl++;
+          if ((Number(x.sleep) || 0) >= 8.0) lvl++;
+          histMap[x.date] = Math.min(4, lvl);
+        });
+
+        let html = '';
+        for (let i = 181; i >= 0; i--) {
+          const d = new Date('2026-12-04T00:00:00');
+          d.setDate(d.getDate() - i);
+          const iso = d.toISOString().slice(0, 10);
+          const lvl = histMap[iso] || 0;
+          html += `<div class="pin-cell pin-lvl-${lvl}" title="${iso} · Level ${lvl}/4"></div>`;
+        }
+        el.innerHTML = html;
+      }
+
+      function renderCommand() {
+        const total = state.todayBlocks.length;
+        const done = state.todayBlocks.filter(b => b.done).length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+
+        document.getElementById('kpiExecutionPct').textContent = pct + '%';
+        document.getElementById('kpiExecutionCount').textContent = `${done} of ${total} blocks`;
+        document.getElementById('kpiExecutionBar').style.width = pct + '%';
+
+        const ring = document.getElementById('kpiRingArc');
+        if (ring) ring.style.strokeDashoffset = String(163.36 - (163.36 * pct) / 100);
+
+        const boardsLeft = daysUntil('2027-02-15');
+        document.getElementById('kpiBoardsDays').textContent = `${boardsLeft}d`;
+        document.getElementById('headerCountdown').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#FF9F0A]"></span><span>Boards · ${boardsLeft}d</span>`;
+
+        const nextExam = PREBOARD_1[0];
+        document.getElementById('kpiNextExamDays').textContent = `${daysUntil(nextExam.date)}d`;
+        document.getElementById('kpiNextExamName').textContent = `${nextExam.short} · Dec 10`;
+
+        document.getElementById('kpiStreakDays').textContent = `${state.pulseHistory.length}d`;
+        const badge = document.getElementById('kpiFloorBadge');
+        badge.textContent = state.floorMode ? 'Floor Mode' : 'Standard';
+        badge.className = state.floorMode
+          ? 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#FF9F0A]/15 text-[#FF9F0A]'
+          : 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#30D158]/15 text-[#30D158]';
+
+        document.getElementById('toggleFloorModeBtn').className = state.floorMode ? 'ios-switch on-green' : 'ios-switch';
+        document.getElementById('floorBanner').classList.toggle('hidden', !state.floorMode);
+        document.getElementById('kpiRetriesDue').textContent = String(state.mistakes.filter(m => !m.cleared).length);
+
+        renderPinterestHeatmap();
+
+        // Home Goals Preview
+        document.getElementById('homeGoalsPreview').innerHTML = !state.goals.length ? '<div class="p-5 rounded-2xl border border-dashed border-white/[0.1] text-center text-[13px] text-[#636366]">No goals yet. Open the Goals tab to add your targets.</div>' : state.goals.slice(0, 4).map(g => {
+          const gp = goalPct(g);
+          const barColor = g.pillar === 'Academics' ? 'bg-[#0A84FF]' : g.pillar === 'Physique' ? 'bg-[#30D158]' : 'bg-[#FF9F0A]';
+          return `
+            <div class="apple-inset p-3.5">
+              <div class="flex items-center justify-between gap-2 text-[13px] mb-1.5">
+                <span class="font-medium text-white truncate">${g.title}</span>
+                <span class="sf-num text-[12px] text-[#A1A1A6] shrink-0">${g.current} / ${g.target} ${g.unit}</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width:${gp}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('todayBlocksList').innerHTML = !state.todayBlocks.length ? '<div class="p-5 rounded-2xl border border-dashed border-white/[0.1] text-center text-[13px] text-[#636366]">No blocks added for today. Add up to 3 core blocks below.</div>' : state.todayBlocks.map(b => {
+          const dotColor = b.pillar === 'Academics' ? 'bg-[#0A84FF]' : b.pillar === 'Athleticism' ? 'bg-[#30D158]' : 'bg-[#5E5CE6]';
+          const pillStyle = b.pillar === 'Academics'
+            ? 'text-[#409CFF] bg-[#0A84FF]/12'
+            : b.pillar === 'Athleticism'
+              ? 'text-[#30D158] bg-[#30D158]/12'
+              : 'text-[#9E9CFF] bg-[#5E5CE6]/15';
+          return `
+            <div class="flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border ${b.done ? 'border-[#30D158]/25 bg-[#30D158]/[0.06]' : 'border-white/[0.06] bg-[#2C2C2E]/40'} transition">
+              <button data-toggle-block="${b.id}" class="flex items-center gap-3.5 text-left flex-1 min-w-0">
+                <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition ${b.done ? 'bg-[#30D158] border-[#30D158] text-black' : 'border-[#636366]'}">
+                  ${b.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+                </span>
+                <span class="text-[14px] ${b.done ? 'line-through text-[#636366]' : 'text-[#F5F5F7] font-medium'} truncate">${b.text}</span>
+              </button>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full ${pillStyle}">
+                  <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>${b.pillar}
+                </span>
+                <button data-del-block="${b.id}" class="p-1.5 rounded-full text-[#636366] hover:text-[#FF375F] hover:bg-white/[0.06] transition" title="Remove">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('preboardGrid').innerHTML = PREBOARD_1.map((ex, idx) => {
+          const d = daysUntil(ex.date);
+          return `
+            <div class="p-3.5 rounded-2xl border ${idx === 0 ? 'border-[#FF9F0A]/40 bg-[#FF9F0A]/10' : 'border-white/[0.06] bg-[#2C2C2E]/40'}">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-semibold sf-num ${idx === 0 ? 'text-[#FF9F0A]' : 'text-[#8E8E93]'}">${d}d</span>
+                ${idx === 3 ? '<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#0A84FF]/20 text-[#409CFF]">Key</span>' : ''}
+              </div>
+              <div class="text-[15px] font-semibold text-white mt-2">${ex.short}</div>
+              <div class="text-[11px] text-[#8E8E93] mt-0.5">${ex.label}</div>
+            </div>
+          `;
+        }).join('');
+
+        const p = state.todayPulse;
+        document.getElementById('pulseDateInput').value = p.date;
+        document.getElementById('pulseWeight').value = p.weight;
+        document.getElementById('pulseSleep').value = p.sleep;
+        document.getElementById('pulseProtein').value = p.protein;
+        document.getElementById('pulseStudyHrs').value = p.studyHrs;
+        document.getElementById('pulseEnergy').value = p.energy;
+        document.getElementById('pulseEnergyVal').textContent = `${p.energy} / 5`;
+
+        document.getElementById('toggleNutritionBtn').className = p.nutritionClean ? 'ios-switch on-green' : 'ios-switch';
+        const nutTxt = document.getElementById('nutritionStatusText');
+        nutTxt.className = p.nutritionClean ? 'text-[12px] text-[#30D158]' : 'text-[12px] text-[#FF9F0A]';
+        nutTxt.textContent = p.nutritionClean ? 'Clean · Locked' : 'Off-Plan (Firewalled)';
+
+        document.getElementById('toggleSleepLockBtn').className = p.sleepLockHit ? 'ios-switch on-blue' : 'ios-switch';
+        const slpTxt = document.getElementById('sleepLockStatusText');
+        slpTxt.className = p.sleepLockHit ? 'text-[12px] text-[#0A84FF]' : 'text-[12px] text-[#FF375F]';
+        slpTxt.textContent = p.sleepLockHit ? 'On Track' : 'Missed Lock';
+
+        renderSummaryChart();
+        lucide.createIcons();
+      }
+
+      /* ========== RENDER ACADEMICS ========== */
+      function renderAcademics() {
+        const examKey = document.getElementById('examSelect').value;
+        const examScores = state.scores[examKey];
+        const subjects = ['Tamil', 'SST', 'Science', 'Maths', 'English'];
+
+        let theorySum = 0, filledCount = 0;
+        document.getElementById('scoreboardGrid').innerHTML = subjects.map(sub => {
+          const val = examScores[sub];
+          if (val !== '' && !isNaN(Number(val))) { theorySum += Number(val); filledCount++; }
+          return `
+            <div class="apple-inset p-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[13px] font-semibold text-white">${sub}</span>
+                <span class="text-[11px] sf-num text-[#8E8E93]">/ 80</span>
+              </div>
+              <input data-score-sub="${sub}" type="number" min="0" max="80" value="${val}" placeholder="--" class="w-full bg-black/50 border border-white/[0.08] rounded-xl px-3 py-2 text-xl font-bold sf-num text-[#0A84FF] focus:outline-none focus:border-[#0A84FF]" />
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('projectedTotal').textContent = filledCount > 0 ? `${theorySum + filledCount * 20} / ${filledCount * 100}` : '-- / 500';
+
+        const subKeys = Object.keys(state.chapters);
+        document.getElementById('subjectFilterBtns').innerHTML = subKeys.map(s => {
+          const active = s === state.activeSubject;
+          return `<button data-sub-tab="${s}" class="px-3 py-1 rounded-full text-[12px] font-medium transition ${active ? 'bg-white text-black' : 'bg-[#2C2C2E] text-[#A1A1A6] hover:text-white'}">${s}</button>`;
+        }).join('');
+
+        const chaps = state.chapters[state.activeSubject] || [];
+        const mastered = chaps.filter(c => c.stage === 6).length;
+        const pct = chaps.length ? Math.round((mastered / chaps.length) * 100) : 0;
+        document.getElementById('subjectMasteryLabel').textContent = `${state.activeSubject} · ${mastered} of ${chaps.length} mastered`;
+        document.getElementById('subjectMasteryPct').textContent = `${pct}% Mastered`;
+        document.getElementById('subjectMasteryBar').style.width = `${pct}%`;
+
+        document.getElementById('chapterList').innerHTML = chaps.map((c, idx) => {
+          const st = STAGES[c.stage] || STAGES[0];
+          return `
+            <button data-chap-idx="${idx}" class="px-3.5 py-3 rounded-2xl border border-white/[0.06] bg-[#2C2C2E]/40 hover:bg-[#2C2C2E]/75 text-left transition flex items-center justify-between gap-2">
+              <span class="text-[13px] font-medium text-[#F5F5F7] truncate">${c.name}</span>
+              <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full border shrink-0 ${st.bg} ${st.text} ${st.border}">${st.label}</span>
+            </button>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.mfilter-btn').forEach(btn => {
+          const isAct = btn.getAttribute('data-mfilter') === state.mistakeFilter;
+          btn.className = isAct
+            ? 'mfilter-btn px-3.5 py-1 rounded-full text-[12px] font-medium bg-[#2C2C2E] text-white shadow'
+            : 'mfilter-btn px-3.5 py-1 rounded-full text-[12px] font-medium text-[#8E8E93] hover:text-white';
+        });
+
+        const filtered = state.mistakes.filter(m => state.mistakeFilter === 'pending' ? !m.cleared : m.cleared);
+        const mList = document.getElementById('mistakeList');
+        if (!filtered.length) {
+          mList.innerHTML = `<div class="p-5 rounded-2xl border border-dashed border-white/[0.1] text-center text-[13px] text-[#636366]">No ${state.mistakeFilter} errors logged yet.</div>`;
+        } else {
+          mList.innerHTML = filtered.map(m => `
+            <div class="apple-inset p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[13px] font-semibold text-white">${m.chapter}</span>
+                <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#FF375F]/15 text-[#FF375F]">${m.type}</span>
+              </div>
+              <p class="text-[12px] text-[#A1A1A6]">${m.note}</p>
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-[11px] sf-num text-[#636366]">${m.date}</span>
+                <button data-toggle-mistake="${m.id}" class="text-[12px] font-semibold ${m.cleared ? 'text-[#8E8E93] hover:text-white' : 'text-[#30D158] hover:text-[#4CD964]'}">
+                  ${m.cleared ? 'Reopen' : 'Mark Cleared'}
+                </button>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        renderAcademicsCharts();
+      }
+
+      /* ========== RENDER HEVY GYM & BODY ========== */
+      function renderHevyBuilder() {
+        const w = state.activeWorkout;
+        document.getElementById('hevyWorkoutTitle').value = w.title;
+
+        let totalVol = 0, setsDone = 0;
+        w.exercises.forEach(ex => {
+          ex.sets.forEach(s => {
+            if (s.done) {
+              setsDone++;
+              totalVol += (Number(s.kg) || 0) * (Number(s.reps) || 0);
+            }
+          });
+        });
+        document.getElementById('hevyVolumeTotal').textContent = String(Math.round(totalVol));
+        document.getElementById('hevySetsDone').textContent = String(setsDone);
+
+        const cont = document.getElementById('hevyExercisesContainer');
+        cont.innerHTML = !w.exercises.length ? '<div class="p-5 rounded-2xl border border-dashed border-white/[0.1] text-center text-[13px] text-[#636366]">Pick a preset above or add an exercise to start logging sets.</div>' : w.exercises.map((ex, exIdx) => `
+          <div class="apple-inset p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[14px] font-semibold text-[#409CFF]">${ex.name}</span>
+              <div class="flex items-center gap-2">
+                <button data-hevy-addset="${exIdx}" class="text-[11px] font-medium text-[#30D158] hover:text-[#4CD964]">+ Set</button>
+                <button data-hevy-delex="${exIdx}" class="text-[11px] text-[#636366] hover:text-[#FF375F]">Remove</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-12 gap-2 text-[10px] uppercase tracking-wider text-[#8E8E93] px-1">
+              <span class="col-span-2">Set</span>
+              <span class="col-span-4">KG (0=BW)</span>
+              <span class="col-span-4">Reps</span>
+              <span class="col-span-2 text-right">Done</span>
+            </div>
+            ${ex.sets.map((s, sIdx) => `
+              <div class="grid grid-cols-12 gap-2 items-center px-1 py-1 rounded-xl ${s.done ? 'bg-[#30D158]/10' : ''}">
+                <span class="col-span-2 text-[12px] sf-num text-[#A1A1A6] font-medium">${sIdx + 1}</span>
+                <input data-hevy-field="kg" data-ex="${exIdx}" data-set="${sIdx}" type="number" step="0.5" min="0" value="${s.kg}" class="col-span-4 bg-black/50 border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-[12px] sf-num text-white focus:outline-none focus:border-[#0A84FF]" />
+                <input data-hevy-field="reps" data-ex="${exIdx}" data-set="${sIdx}" type="number" step="1" min="0" value="${s.reps}" class="col-span-4 bg-black/50 border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-[12px] sf-num text-white focus:outline-none focus:border-[#0A84FF]" />
+                <div class="col-span-2 flex justify-end">
+                  <button data-hevy-check="${exIdx}:${sIdx}" class="w-7 h-7 rounded-lg flex items-center justify-center transition ${s.done ? 'bg-[#30D158] text-black' : 'bg-white/[0.08] text-[#8E8E93] hover:text-white'}">
+                    <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `).join('');
+        lucide.createIcons();
+      }
+
+      function renderAthleticism() {
+        const wNum = Number(state.todayPulse.weight);
+        document.getElementById('athCurrentWeight').textContent = wNum ? `${wNum.toFixed(1)} kg` : '-- kg';
+        const progress = wNum ? Math.max(0, Math.min(100, Math.round(((66.0 - wNum) / (66.0 - 53.0)) * 100))) : 0;
+        document.getElementById('athWeightBar').style.width = `${progress}%`;
+
+        const lastM = state.measurements[state.measurements.length - 1];
+        document.getElementById('athWaistVal').textContent = lastM && lastM.waist ? `${lastM.waist} cm` : '-- cm';
+        document.getElementById('athChestVal').textContent = lastM && lastM.chest ? `${lastM.chest} cm` : '-- cm';
+
+        const a = state.athleticism;
+        document.getElementById('athSprint60').textContent = a.sprint60 ? `${a.sprint60}s` : '-- s';
+        document.getElementById('athSprint100').textContent = a.sprint100 ? `${a.sprint100}s` : '-- s';
+        document.getElementById('athPullups').textContent = String(a.pullups || 0);
+        document.getElementById('athPushups').textContent = String(a.pushups || 0);
+
+        const avgSlp = state.pulseHistory.length
+          ? (state.pulseHistory.reduce((acc, x) => acc + (Number(x.sleep) || 0), 0) / state.pulseHistory.length).toFixed(1)
+          : '--';
+        document.getElementById('athAvgSleep').textContent = `Avg Sleep: ${avgSlp} h`;
+
+        const histEl = document.getElementById('workoutHistoryList');
+        if (!a.sessions.length) {
+          histEl.innerHTML = `<div class="text-[12px] text-[#636366]">No workouts saved yet.</div>`;
+        } else {
+          histEl.innerHTML = a.sessions.slice(0, 10).map(s => `
+            <div class="apple-inset px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12px]">
+              <span class="text-[#F5F5F7] truncate">${s.note}</span>
+              <span class="sf-num text-[#636366] shrink-0">${s.date}</span>
+            </div>
+          `).join('');
+        }
+
+        renderHevyBuilder();
+        renderGymBodyCharts();
+      }
+
+      /* ========== RENDER GOALS ========== */
+      function renderGoals() {
+        document.getElementById('goalsSummaryPill').textContent = `${state.goals.length} Active Goals`;
+        document.getElementById('goalsGrid').innerHTML = !state.goals.length ? '<div class="md:col-span-2 apple-card p-8 text-center text-[14px] text-[#8E8E93]">No goals logged yet. Create your first measurable goal below.</div>' : state.goals.map(g => {
+          const gp = goalPct(g);
+          const color = g.pillar === 'Academics' ? '#0A84FF' : g.pillar === 'Physique' ? '#30D158' : '#FF9F0A';
+          return `
+            <div class="apple-card p-6 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full" style="background:${color}22;color:${color}">${g.pillar}</span>
+                  <h3 class="text-[17px] font-semibold text-white mt-2">${g.title}</h3>
+                </div>
+                <button data-del-goal="${g.id}" class="p-1.5 rounded-full text-[#636366] hover:text-[#FF375F] hover:bg-white/[0.06] transition" title="Delete Goal">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <div>
+                <div class="flex items-baseline justify-between mb-2">
+                  <span class="text-2xl font-bold sf-num text-white">${g.current} <span class="text-[13px] font-normal text-[#8E8E93]">/ ${g.target} ${g.unit}</span></span>
+                  <span class="text-[14px] font-semibold sf-num" style="color:${color}">${gp}%</span>
+                </div>
+                <div class="h-2 rounded-full bg-white/[0.08] overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300" style="width:${gp}%;background:${color}"></div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-[11px] text-[#8E8E93]">${g.lowerBetter ? 'Lower is better' : 'Higher is better'}</span>
+                <div class="flex items-center gap-1.5">
+                  <button data-goal-step="${g.id}:-1" class="w-8 h-8 rounded-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-white text-sm font-semibold transition">−</button>
+                  <button data-goal-step="${g.id}:1" class="w-8 h-8 rounded-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-white text-sm font-semibold transition">+</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      /* ========== RENDER TELEMETRY ========== */
+      function renderTelemetry() {
+        const grid = document.getElementById('heatmapGrid');
+        const loggedDates = new Set(state.pulseHistory.map(x => x.date));
+        let cells = '';
+        for (let i = 27; i >= 0; i--) {
+          const d = new Date('2026-12-04T00:00:00');
+          d.setDate(d.getDate() - i);
+          const iso = d.toISOString().slice(0, 10);
+          const active = loggedDates.has(iso);
+          cells += `<div title="${iso}" class="aspect-square rounded-xl border ${active ? 'bg-[#30D158] border-[#30D158] text-black font-semibold' : 'bg-[#2C2C2E]/45 border-white/[0.06] text-[#636366]'} flex items-center justify-center text-[11px] sf-num">${iso.slice(8)}</div>`;
+        }
+        grid.innerHTML = cells;
+        renderTelemetryCharts();
+      }
+
+      function switchTab(tabId) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        const activePanel = document.getElementById('tab-' + tabId);
+        if (activePanel) activePanel.classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-tab') === tabId);
+        });
+
+        if (tabId === 'command') renderCommand();
+        if (tabId === 'academics') renderAcademics();
+        if (tabId === 'athleticism') renderAthleticism();
+        if (tabId === 'goals') renderGoals();
+        if (tabId === 'telemetry') renderTelemetry();
+      }
+
+      /* ========== EVENT LISTENERS ========== */
+      document.querySelectorAll('.tab-btn, .tab-jump-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      document.querySelectorAll('.sum-metric-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.summaryMetric = btn.getAttribute('data-summary-metric');
+          saveState();
+          renderSummaryChart();
+        });
+      });
+
+      document.getElementById('toggleFloorModeBtn').addEventListener('click', () => {
+        state.floorMode = !state.floorMode;
+        saveState();
+        renderCommand();
+        showToast(state.floorMode ? 'Bad-Day Floor enabled' : 'Standard Mode active');
+      });
+
+      document.getElementById('todayBlocksList').addEventListener('click', (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-block]');
+        if (toggleBtn) {
+          const blk = state.todayBlocks.find(b => b.id === toggleBtn.getAttribute('data-toggle-block'));
+          if (blk) { blk.done = !blk.done; saveState(); renderCommand(); }
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-block]');
+        if (delBtn) {
+          state.todayBlocks = state.todayBlocks.filter(b => b.id !== delBtn.getAttribute('data-del-block'));
+          saveState();
+          renderCommand();
+        }
+      });
+
+      document.getElementById('addBlockBtn').addEventListener('click', () => {
+        const input = document.getElementById('newBlockInput');
+        const text = input.value.trim();
+        if (!text) return;
+        const pillar = document.getElementById('newBlockPillar').value;
+        state.todayBlocks.push({ id: 'b_' + Date.now(), text, pillar, done: false });
+        input.value = '';
+        saveState();
+        renderCommand();
+        showToast('Block added');
+      });
+
+      document.getElementById('pulseEnergy').addEventListener('input', (e) => {
+        document.getElementById('pulseEnergyVal').textContent = `${e.target.value} / 5`;
+      });
+
+      document.getElementById('toggleNutritionBtn').addEventListener('click', () => {
+        state.todayPulse.nutritionClean = !state.todayPulse.nutritionClean;
+        saveState();
+        renderCommand();
+      });
+
+      document.getElementById('toggleSleepLockBtn').addEventListener('click', () => {
+        state.todayPulse.sleepLockHit = !state.todayPulse.sleepLockHit;
+        saveState();
+        renderCommand();
+      });
+
+      function autoCommitPulse() {
+        const p = state.todayPulse;
+        p.date = document.getElementById('pulseDateInput').value || p.date;
+        const w = document.getElementById('pulseWeight').value;
+        const sl = document.getElementById('pulseSleep').value;
+        const pr = document.getElementById('pulseProtein').value;
+        const st = document.getElementById('pulseStudyHrs').value;
+        p.weight = w !== '' ? Number(w) : '';
+        p.sleep = sl !== '' ? Number(sl) : '';
+        p.protein = pr !== '' ? Number(pr) : '';
+        p.studyHrs = st !== '' ? Number(st) : '';
+        p.energy = Number(document.getElementById('pulseEnergy').value) || 3;
+
+        if (p.weight !== '' || p.sleep !== '' || p.protein !== '' || p.studyHrs !== '') {
+          const existingIdx = state.pulseHistory.findIndex(x => x.date === p.date);
+          const entry = Object.assign({}, p, { floorMode: state.floorMode });
+          if (existingIdx >= 0) state.pulseHistory[existingIdx] = entry;
+          else state.pulseHistory.push(entry);
+        }
+        saveState();
+        renderSummaryChart();
+        renderPinterestHeatmap();
+        document.getElementById('kpiStreakDays').textContent = `${state.pulseHistory.length}d`;
+      }
+
+      ['pulseDateInput', 'pulseWeight', 'pulseSleep', 'pulseProtein', 'pulseStudyHrs', 'pulseEnergy'].forEach(id => {
+        document.getElementById(id).addEventListener('change', autoCommitPulse);
+      });
+
+      // Academics listeners
+      document.getElementById('examSelect').addEventListener('change', renderAcademics);
+
+      document.getElementById('scoreboardGrid').addEventListener('input', (e) => {
+        const inp = e.target.closest('[data-score-sub]');
+        if (!inp) return;
+        const examKey = document.getElementById('examSelect').value;
+        state.scores[examKey][inp.getAttribute('data-score-sub')] = inp.value;
+        saveState();
+        let sum = 0, cnt = 0;
+        Object.values(state.scores[examKey]).forEach(v => {
+          if (v !== '' && !isNaN(Number(v))) { sum += Number(v); cnt++; }
+        });
+        document.getElementById('projectedTotal').textContent = cnt > 0 ? `${sum + cnt * 20} / ${cnt * 100}` : '-- / 500';
+        renderAcademicsCharts();
+      });
+
+      document.getElementById('subjectFilterBtns').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-sub-tab]');
+        if (!btn) return;
+        state.activeSubject = btn.getAttribute('data-sub-tab');
+        saveState();
+        renderAcademics();
+      });
+
+      document.getElementById('chapterList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-chap-idx]');
+        if (!btn) return;
+        const chap = state.chapters[state.activeSubject][Number(btn.getAttribute('data-chap-idx'))];
+        if (chap) { chap.stage = (chap.stage + 1) % STAGES.length; saveState(); renderAcademics(); }
+      });
+
+      document.getElementById('addMistakeBtn').addEventListener('click', () => {
+        const chap = document.getElementById('mistakeChapter').value.trim();
+        const type = document.getElementById('mistakeType').value;
+        const note = document.getElementById('mistakeNote').value.trim();
+        if (!chap || !note) { showToast('Enter chapter and mistake note'); return; }
+        state.mistakes.unshift({ id: 'm_' + Date.now(), chapter: chap, type, note, date: state.todayPulse.date, cleared: false });
+        document.getElementById('mistakeChapter').value = '';
+        document.getElementById('mistakeNote').value = '';
+        saveState();
+        renderAcademics();
+        renderCommand();
+        showToast('Logged to 48h retry queue');
+      });
+
+      document.querySelectorAll('.mfilter-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.mistakeFilter = btn.getAttribute('data-mfilter'); renderAcademics(); });
+      });
+
+      document.getElementById('mistakeList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-toggle-mistake]');
+        if (!btn) return;
+        const m = state.mistakes.find(x => x.id === btn.getAttribute('data-toggle-mistake'));
+        if (m) { m.cleared = !m.cleared; saveState(); renderAcademics(); renderCommand(); }
+      });
+
+      // Hevy Gym & Measurements listeners
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-preset');
+          if (HEVY_PRESETS[key]) {
+            state.activeWorkout = JSON.parse(JSON.stringify(HEVY_PRESETS[key]));
+            saveState();
+            renderHevyBuilder();
+            showToast(`Loaded ${state.activeWorkout.title}`);
+          }
+        });
+      });
+
+      document.getElementById('hevyWorkoutTitle').addEventListener('input', (e) => {
+        state.activeWorkout.title = e.target.value;
+        saveState();
+      });
+
+      document.getElementById('hevyAddExBtn').addEventListener('click', () => {
+        const inp = document.getElementById('hevyNewExInput');
+        const name = inp.value.trim();
+        if (!name) return;
+        state.activeWorkout.exercises.push({ id: 'ex_' + Date.now(), name, sets: [{ kg: 0, reps: 10, done: false }] });
+        inp.value = '';
+        saveState();
+        renderHevyBuilder();
+      });
+
+      document.getElementById('hevyExercisesContainer').addEventListener('click', (e) => {
+        const addSetBtn = e.target.closest('[data-hevy-addset]');
+        if (addSetBtn) {
+          const ex = state.activeWorkout.exercises[Number(addSetBtn.getAttribute('data-hevy-addset'))];
+          if (ex) {
+            const prev = ex.sets[ex.sets.length - 1] || { kg: 0, reps: 10 };
+            ex.sets.push({ kg: prev.kg, reps: prev.reps, done: false });
+            saveState();
+            renderHevyBuilder();
+          }
+          return;
+        }
+        const delExBtn = e.target.closest('[data-hevy-delex]');
+        if (delExBtn) {
+          state.activeWorkout.exercises.splice(Number(delExBtn.getAttribute('data-hevy-delex')), 1);
+          saveState();
+          renderHevyBuilder();
+          return;
+        }
+        const chkBtn = e.target.closest('[data-hevy-check]');
+        if (chkBtn) {
+          const [exIdx, sIdx] = chkBtn.getAttribute('data-hevy-check').split(':').map(Number);
+          const s = state.activeWorkout.exercises[exIdx] && state.activeWorkout.exercises[exIdx].sets[sIdx];
+          if (s) { s.done = !s.done; saveState(); renderHevyBuilder(); }
+        }
+      });
+
+      document.getElementById('hevyExercisesContainer').addEventListener('input', (e) => {
+        const inp = e.target.closest('[data-hevy-field]');
+        if (!inp) return;
+        const exIdx = Number(inp.getAttribute('data-ex'));
+        const sIdx = Number(inp.getAttribute('data-set'));
+        const field = inp.getAttribute('data-hevy-field');
+        const s = state.activeWorkout.exercises[exIdx] && state.activeWorkout.exercises[exIdx].sets[sIdx];
+        if (s) {
+          s[field] = Number(inp.value) || 0;
+          saveState();
+          // live update volume badge without re-rendering input
+          let vol = 0, setsDone = 0;
+          state.activeWorkout.exercises.forEach(ex => ex.sets.forEach(st => { if (st.done) { setsDone++; vol += (Number(st.kg) || 0) * (Number(st.reps) || 0); } }));
+          document.getElementById('hevyVolumeTotal').textContent = String(Math.round(vol));
+          document.getElementById('hevySetsDone').textContent = String(setsDone);
+        }
+      });
+
+      document.getElementById('hevyClearBtn').addEventListener('click', () => {
+        state.activeWorkout.exercises.forEach(ex => ex.sets.forEach(s => { s.done = false; }));
+        saveState();
+        renderHevyBuilder();
+        showToast('Sets reset');
+      });
+
+      document.getElementById('hevyFinishBtn').addEventListener('click', () => {
+        let vol = 0, setsDone = 0;
+        state.activeWorkout.exercises.forEach(ex => ex.sets.forEach(s => { if (s.done) { setsDone++; vol += (Number(s.kg) || 0) * (Number(s.reps) || 0); } }));
+        if (setsDone === 0) { showToast('Check off at least 1 completed set'); return; }
+        state.athleticism.sessions.unshift({
+          date: state.todayPulse.date,
+          note: `${state.activeWorkout.title || 'Workout'} · ${setsDone} sets · ${Math.round(vol)} kg vol`
+        });
+        state.activeWorkout.exercises.forEach(ex => ex.sets.forEach(s => { s.done = false; }));
+        saveState();
+        renderAthleticism();
+        showToast('Workout saved to log');
+      });
+
+      document.getElementById('saveAthleticismBtn').addEventListener('click', () => {
+        const s60 = document.getElementById('pr60m').value.trim();
+        const s100 = document.getElementById('pr100m').value.trim();
+        const pull = document.getElementById('prPullups').value.trim();
+        const push = document.getElementById('prPushups').value.trim();
+        const note = document.getElementById('workoutNote').value.trim();
+        if (s60) state.athleticism.sprint60 = s60;
+        if (s100) state.athleticism.sprint100 = s100;
+        if (pull) state.athleticism.pullups = Number(pull);
+        if (push) state.athleticism.pushups = Number(push);
+        if (note) { state.athleticism.sessions.unshift({ date: state.todayPulse.date, note }); document.getElementById('workoutNote').value = ''; }
+        saveState();
+        renderAthleticism();
+        showToast('PRs updated');
+      });
+
+      document.getElementById('saveMeasurementsBtn').addEventListener('click', () => {
+        const date = document.getElementById('measDate').value || state.todayPulse.date;
+        const last = state.measurements[state.measurements.length - 1] || { waist: 84, chest: 90, shoulders: 108, arms: 31.5, thighs: 54 };
+        const entry = {
+          date,
+          waist: Number(document.getElementById('measWaist').value) || last.waist,
+          chest: Number(document.getElementById('measChest').value) || last.chest,
+          shoulders: Number(document.getElementById('measShoulders').value) || last.shoulders,
+          arms: Number(document.getElementById('measArms').value) || last.arms,
+          thighs: Number(document.getElementById('measThighs').value) || last.thighs
+        };
+        const idx = state.measurements.findIndex(m => m.date === date);
+        if (idx >= 0) state.measurements[idx] = entry;
+        else state.measurements.push(entry);
+        saveState();
+        renderAthleticism();
+        showToast(`Measurements logged for ${date}`);
+      });
+
+      // Goals listeners
+      document.getElementById('goalsGrid').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-del-goal]');
+        if (delBtn) {
+          state.goals = state.goals.filter(g => g.id !== delBtn.getAttribute('data-del-goal'));
+          saveState();
+          renderGoals();
+          return;
+        }
+        const stepBtn = e.target.closest('[data-goal-step]');
+        if (stepBtn) {
+          const [id, dir] = stepBtn.getAttribute('data-goal-step').split(':');
+          const g = state.goals.find(x => x.id === id);
+          if (g) {
+            const delta = g.unit === 's' ? 0.1 : g.unit === 'kg' ? 0.5 : 1;
+            g.current = Number((Number(g.current) + Number(dir) * delta).toFixed(2));
+            saveState();
+            renderGoals();
+          }
+        }
+      });
+
+      document.getElementById('addGoalBtn').addEventListener('click', () => {
+        const title = document.getElementById('goalTitleInput').value.trim();
+        const pillar = document.getElementById('goalPillarInput').value;
+        const current = Number(document.getElementById('goalCurrentInput').value);
+        const target = Number(document.getElementById('goalTargetInput').value);
+        if (!title || isNaN(target) || target === 0) { showToast('Enter goal title and target'); return; }
+        const curVal = isNaN(current) ? 0 : current;
+        state.goals.push({
+          id: 'g_' + Date.now(),
+          title,
+          pillar,
+          current: curVal,
+          target,
+          start: curVal > target ? curVal : 0,
+          unit: '',
+          lowerBetter: curVal > target
+        });
+        document.getElementById('goalTitleInput').value = '';
+        document.getElementById('goalCurrentInput').value = '';
+        document.getElementById('goalTargetInput').value = '';
+        saveState();
+        renderGoals();
+        showToast('Goal added');
+      });
+
+      // Silent background sync with Jarvis Google Sheet when hosted with SHEET_SYNC_URL
+      async function silentPullFromJarvis() {
+        if (!SHEET_SYNC_URL) return;
+        try {
+          const res = await fetch(SHEET_SYNC_URL);
+          const data = await res.json();
+          if (data && typeof data === 'object' && Object.keys(data).length) {
+            state = Object.assign({}, DEFAULT_STATE, data);
+            saveState();
+            renderCommand();
+          }
+        } catch (e) {}
+      }
+      silentPullFromJarvis();
+      if (SHEET_SYNC_URL) setInterval(silentPullFromJarvis, 60000);
+
+      renderCommand();
+    })();
+  </script>
+</body>
+</html>
