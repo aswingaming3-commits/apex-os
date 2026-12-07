@@ -2104,20 +2104,36 @@
       });
 
       // Silent background sync with Jarvis Google Sheet when hosted with SHEET_SYNC_URL
+      function renderCurrentTab() {
+        const activeBtn = document.querySelector('.tab-btn.active');
+        const tabId = activeBtn ? activeBtn.getAttribute('data-tab') : 'command';
+        if (tabId === 'command') renderCommand();
+        else if (tabId === 'academics') renderAcademics();
+        else if (tabId === 'athleticism') renderAthleticism();
+        else if (tabId === 'goals') renderGoals();
+        else if (tabId === 'telemetry') renderTelemetry();
+      }
+
       async function silentPullFromJarvis() {
         if (!SHEET_SYNC_URL) return;
         try {
-          const res = await fetch(SHEET_SYNC_URL);
+          const sep = SHEET_SYNC_URL.includes('?') ? '&' : '?';
+          const res = await fetch(SHEET_SYNC_URL + sep + 't=' + Date.now(), { cache: 'no-store' });
           const data = await res.json();
           if (data && typeof data === 'object' && Object.keys(data).length) {
             state = Object.assign({}, DEFAULT_STATE, data);
             saveState();
-            renderCommand();
+            renderCurrentTab();
           }
         } catch (e) {}
       }
       silentPullFromJarvis();
-      if (SHEET_SYNC_URL) setInterval(silentPullFromJarvis, 60000);
+      if (SHEET_SYNC_URL) {
+        setInterval(silentPullFromJarvis, 60000);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') silentPullFromJarvis();
+        });
+      }
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
