@@ -14,9 +14,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="./vendor/tailwind.js"></script>
+  <script src="./vendor/chart.umd.min.js"></script>
+  <script src="./vendor/lucide.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -163,6 +163,22 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); }
+    /* Phone Home-Screen Widget Mode (?widget=1) */
+    body.widget-mode header,
+    body.widget-mode nav,
+    body.widget-mode #tab-command > :not(#widgetHostRow),
+    body.widget-mode #widgetHostRow > :not(#widgetLeftCol),
+    body.widget-mode #widgetLeftCol > :not(#widgetTodoCard) {
+      display: none !important;
+    }
+    body.widget-mode main {
+      padding: 10px !important;
+      max-width: 100% !important;
+    }
+    body.widget-mode #widgetTodoCard {
+      border-radius: 22px;
+      padding: 16px;
+    }
   </style>
 </head>
 <body class="min-h-screen overflow-x-hidden text-[#F5F5F7] selection:bg-[#0A84FF]/30">
@@ -182,11 +198,21 @@
         <button data-tab="command" class="tab-btn active px-3.5 py-1.5 text-[13px] font-medium">Summary</button>
         <button data-tab="academics" class="tab-btn px-3.5 py-1.5 text-[13px] font-medium">Academics</button>
         <button data-tab="athleticism" class="tab-btn px-3.5 py-1.5 text-[13px] font-medium">Gym &amp; Body</button>
-        <button data-tab="goals" class="tab-btn px-3.5 py-1.5 text-[13px] font-medium">Goals</button>
+        <button data-tab="goals" class="tab-btn px-3.5 py-1.5 text-[13px] font-medium">Achievements</button>
         <button data-tab="telemetry" class="tab-btn px-3.5 py-1.5 text-[13px] font-medium">Trends</button>
       </nav>
 
-      <div class="flex items-center gap-2.5 shrink-0">
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="syncStatusPill" title="Sync & Offline Status" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-[11px] font-medium text-[#A1A1A6]">
+          <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-[#30D158]"></span>
+          <span id="syncStatusText" class="hidden sm:inline">Synced</span>
+        </div>
+        <button id="voiceLogBtn" type="button" title="3-Second Voice Log (e.g. Weight 67.4, 3L water, add todo...)" class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-[#0A84FF]/25 border border-white/[0.08] flex items-center justify-center text-[#64D2FF] transition">
+          <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="openAlertsModalBtn" type="button" title="Alerts, Haptics & Sound" class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-[#E5E5EA] transition">
+          <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+        </button>
         <div id="headerCountdown" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/[0.08] text-[#FF9F0A] text-[12px] font-medium sf-num">
           <span class="w-1.5 h-1.5 rounded-full bg-[#FF9F0A]"></span>
           <span>Boards · 73d</span>
@@ -204,7 +230,7 @@
     <section id="tab-command" class="tab-panel space-y-7">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p class="text-[13px] font-medium text-[#8E8E93] mb-1">Friday, December 4 · 2-Pillar Focus</p>
+          <p id="homeTodayDate" class="text-[13px] font-medium text-[#8E8E93] mb-1">2-Pillar Focus</p>
           <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">Today's Summary</h1>
         </div>
         <div class="flex items-center gap-3 px-4 py-2.5 rounded-full bg-[#1C1C1E]/90 border border-white/[0.08]">
@@ -216,74 +242,6 @@
       <div id="floorBanner" class="hidden p-4 rounded-2xl bg-[#30D158]/12 border border-[#30D158]/30 text-[13px] text-[#D1FAE5] flex items-center gap-3">
         <i data-lucide="shield-check" class="w-5 h-5 text-[#30D158] shrink-0"></i>
         <span><strong>Bad-Day Floor Active.</strong> Complete 15m Maths problems, a 20m workout, and your 10:30 PM sleep lock to protect your streak without overload.</span>
-      </div>
-
-      <!-- TOP BENTO: BOARDS COUNTDOWN + PRE-BOARD + EXECUTION RING + STREAK -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <!-- CBSE BOARDS COUNTDOWN HERO CARD -->
-        <div class="apple-card p-5 relative overflow-hidden flex flex-col justify-between">
-          <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-[#0A84FF]/15 blur-2xl pointer-events-none"></div>
-          <div class="flex items-center justify-between">
-            <span class="text-[12px] font-medium text-[#8E8E93]">CBSE Boards 2027</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#0A84FF]/15 text-[#409CFF]">500 / 500</span>
-          </div>
-          <div class="mt-3">
-            <div class="flex items-baseline gap-2">
-              <span id="kpiBoardsDays" class="text-3xl font-bold sf-num text-white">73d</span>
-              <span class="text-[13px] font-medium text-[#409CFF]">to Feb 15</span>
-            </div>
-            <p class="text-[12px] text-[#8E8E93] mt-1">3 Pre-Boards → Final Boards</p>
-          </div>
-        </div>
-
-        <!-- Next Pre-Board Card -->
-        <div class="apple-card p-5 flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <span class="text-[12px] font-medium text-[#8E8E93]">Next Pre-Board</span>
-            <span class="w-7 h-7 rounded-full bg-[#FF9F0A]/15 flex items-center justify-center">
-              <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#FF9F0A]"></i>
-            </span>
-          </div>
-          <div class="mt-3">
-            <div class="flex items-baseline gap-2">
-              <span id="kpiNextExamDays" class="text-3xl font-bold sf-num text-white">6d</span>
-              <span id="kpiNextExamName" class="text-[14px] font-semibold text-[#FF9F0A]">Tamil · Dec 10</span>
-            </div>
-            <p class="text-[12px] text-[#8E8E93] mt-1">Pre-Board 1 · Dec 10–23</p>
-          </div>
-        </div>
-
-        <!-- Daily Execution Ring -->
-        <div class="apple-card p-5 flex items-center justify-between gap-4">
-          <div>
-            <div class="text-[12px] font-medium text-[#8E8E93] mb-1">Daily Execution</div>
-            <div id="kpiExecutionPct" class="text-3xl font-bold sf-num text-white">0%</div>
-            <div id="kpiExecutionCount" class="text-[13px] text-[#0A84FF] font-medium mt-1 sf-num">0 of 3 blocks</div>
-          </div>
-          <div class="relative w-16 h-16 shrink-0">
-            <svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90">
-              <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(10,132,255,0.18)" stroke-width="6"/>
-              <circle id="kpiRingArc" cx="32" cy="32" r="26" fill="none" stroke="#0A84FF" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.45s cubic-bezier(0.25,0.1,0.25,1);"/>
-            </svg>
-            <div class="hidden"><div id="kpiExecutionBar"></div></div>
-          </div>
-        </div>
-
-        <!-- Active Streak + Mistake Queue -->
-        <div class="apple-card p-5 flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <span class="text-[12px] font-medium text-[#8E8E93]">Streak &amp; Retries</span>
-            <span id="kpiFloorBadge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#30D158]/15 text-[#30D158]">Standard</span>
-          </div>
-          <div class="mt-3 flex items-baseline justify-between">
-            <div id="kpiStreakDays" class="text-3xl font-bold sf-num text-[#30D158]">7d</div>
-            <div class="text-right">
-              <span id="kpiRetriesDue" class="text-xl font-bold sf-num text-[#FF375F]">2</span>
-              <span class="text-[11px] text-[#8E8E93] ml-1">retries</span>
-            </div>
-          </div>
-          <p class="text-[12px] text-[#8E8E93] mt-1">Nutrition &amp; Study firewalled</p>
-        </div>
       </div>
 
       <!-- PINTEREST-STYLE AESTHETIC CONSISTENCY HEATMAP ON HOME PAGE -->
@@ -308,59 +266,100 @@
         </div>
       </div>
 
-      <!-- SEPARATE AESTHETIC GRAPHS ON HOME: STUDY PULSE + QUICK GOALS PREVIEW -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-7 apple-card p-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 class="text-[18px] font-semibold tracking-tight text-white">Deep Study Rhythm</h2>
-              <p class="text-[13px] text-[#8E8E93]">Daily focused study hours across your logged window.</p>
-            </div>
-            <div class="segmented-track inline-flex">
-              <button data-summary-metric="study" class="sum-metric-btn px-3.5 py-1 rounded-full text-[12px] font-medium bg-[#2C2C2E] text-white shadow">Study</button>
-              <button data-summary-metric="protein" class="sum-metric-btn px-3.5 py-1 rounded-full text-[12px] font-medium text-[#8E8E93] hover:text-white">Protein</button>
-            </div>
-          </div>
-          <div class="relative h-56 w-full">
-            <canvas id="summaryChart"></canvas>
-          </div>
-        </div>
-
-        <div class="lg:col-span-5 apple-card p-6 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h2 class="text-[18px] font-semibold tracking-tight text-white">North Star Goals</h2>
-                <p class="text-[13px] text-[#8E8E93]">Active targets until Boards conclude.</p>
-              </div>
-              <button data-tab="goals" class="tab-jump-btn text-[12px] font-semibold text-[#0A84FF] hover:text-[#409CFF]">View All</button>
-            </div>
-            <div id="homeGoalsPreview" class="space-y-3"></div>
-          </div>
-        </div>
-      </div>
-
       <!-- NON-NEGOTIABLES + DAILY PULSE -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-7 space-y-6">
-          <div class="apple-card p-6">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div id="widgetHostRow" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div id="widgetLeftCol" class="lg:col-span-7 space-y-6">
+          <div id="widgetTodoCard" class="apple-card p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 class="text-[18px] font-semibold tracking-tight text-white">Daily 3-Anchor Checklist</h2>
-                <p class="text-[13px] text-[#8E8E93]">No rigid clock — tick off in any order. Auto-syncs study hours, workout &amp; night lock.</p>
+                <div class="flex items-center gap-2.5">
+                  <h2 class="text-[18px] font-semibold tracking-tight text-white">Today's To-Do</h2>
+                  <span id="eodCountdownPill" class="px-2.5 py-0.5 rounded-full bg-[#FF9F0A]/15 text-[#FF9F0A] text-[11px] font-semibold sf-num">-- left</span>
+                </div>
+                <p class="text-[12px] text-[#8E8E93] mt-0.5">Complete before sleep lock · Linked tasks auto-update your Goals, Study &amp; Gym.</p>
               </div>
-              <button id="resetAnchorsBtn" type="button" class="px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-medium text-[#A1A1A6] hover:text-white transition">Reset Today</button>
+              <div class="flex items-center gap-2">
+                <button id="focusTimerBtn" type="button" class="px-3 py-1.5 rounded-full bg-[#0A84FF]/15 hover:bg-[#0A84FF]/25 text-[#409CFF] text-[11px] font-semibold sf-num transition" title="Tap to start/stop 45m focus sprint">▶ 45:00 Focus</button>
+                <button id="resetAnchorsBtn" type="button" class="px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-medium text-[#A1A1A6] hover:text-white transition">Reset</button>
+              </div>
             </div>
+
+            <!-- Compact Water & Steps Quick-Tap Strip -->
+                        <!-- OUTPUT-FIRST FOCUS SPRINT GOAL -->
+            <div class="flex items-center gap-2">
+              <input id="focusSprintGoalInput" type="text" placeholder="What concrete output will you finish in this 45m sprint? (e.g. 15 Maths PYQs)" class="flex-1 bg-black/45 border border-white/[0.08] rounded-xl px-3.5 py-2 text-[12px] text-white placeholder-[#636366] focus:outline-none focus:border-[#0A84FF] transition" />
+              <span id="focusSprintCountBadge" class="px-2.5 py-1.5 rounded-xl bg-[#0A84FF]/12 border border-[#0A84FF]/25 text-[#64D2FF] text-[11px] font-semibold sf-num shrink-0">0 sprints</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="apple-inset px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-[#8E8E93]">Water · 3.5L</div>
+                  <div id="quickWaterVal" class="text-[13px] font-semibold sf-num text-[#64D2FF]">0.0 / 3.5 L</div>
+                </div>
+                <button id="addWaterBtn" type="button" class="px-2.5 py-1 rounded-lg bg-[#64D2FF]/15 hover:bg-[#64D2FF]/25 text-[#64D2FF] text-[11px] font-semibold sf-num transition">+0.5L</button>
+              </div>
+              <div class="apple-inset px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-[#8E8E93]">Steps · 10k</div>
+                  <div id="quickStepsVal" class="text-[13px] font-semibold sf-num text-[#30D158]">0 / 10,000</div>
+                </div>
+                <button id="addStepsBtn" type="button" class="px-2.5 py-1 rounded-lg bg-[#30D158]/15 hover:bg-[#30D158]/25 text-[#30D158] text-[11px] font-semibold sf-num transition">+1k</button>
+              </div>
+              <div class="apple-inset px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-[#8E8E93]">AM Light · 10m</div>
+                  <div id="quickSunVal" class="text-[13px] font-semibold sf-num text-[#FF9F0A]">Not logged</div>
+                </div>
+                <button id="toggleSunBtn" type="button" class="px-2.5 py-1 rounded-lg bg-[#FF9F0A]/15 hover:bg-[#FF9F0A]/25 text-[#FF9F0A] text-[11px] font-semibold transition">☀️ Done</button>
+              </div>
+            </div>
+
             <div id="todayBlocksList" class="space-y-2.5"></div>
-            <div class="mt-5 pt-5 border-t border-white/[0.07] flex flex-col sm:flex-row gap-2.5">
-              <input id="newBlockInput" type="text" placeholder="Add a focused study or training block..." class="flex-1 bg-black/50 border border-white/[0.1] rounded-xl px-4 py-2.5 text-[13px] text-white placeholder-[#636366] focus:outline-none focus:border-[#0A84FF] transition" />
-              <select id="newBlockPillar" class="bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[13px] text-[#E5E5EA] focus:outline-none focus:border-[#0A84FF]">
-                <option value="Academics">Academics</option>
-                <option value="Athleticism">Athleticism</option>
-                <option value="Recovery">Recovery</option>
-              </select>
-              <button id="addBlockBtn" class="px-5 py-2.5 rounded-xl bg-white text-black hover:bg-[#E5E5EA] text-[13px] font-semibold transition shrink-0">Add</button>
+
+            <!-- Add Connected To-Do Form -->
+            <div class="pt-4 border-t border-white/[0.07] space-y-2.5">
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="newBlockInput" type="text" placeholder="Add a to-do before midnight..." class="flex-1 bg-black/50 border border-white/[0.1] rounded-xl px-4 py-2.5 text-[13px] text-white placeholder-[#636366] focus:outline-none focus:border-[#0A84FF] transition" />
+                <button id="addBlockBtn" type="button" class="px-5 py-2.5 rounded-xl bg-white text-black hover:bg-[#E5E5EA] text-[13px] font-semibold transition shrink-0">Add</button>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <select id="newBlockPillar" class="bg-black/50 border border-white/[0.1] rounded-xl px-3 py-2 text-[12px] text-[#E5E5EA] focus:outline-none focus:border-[#0A84FF]">
+                  <option value="Academics">Academics</option>
+                  <option value="Athleticism">Athleticism</option>
+                  <option value="Recovery">Recovery</option>
+                </select>
+                <select id="newBlockGoal" class="bg-black/50 border border-white/[0.1] rounded-xl px-3 py-2 text-[12px] text-[#E5E5EA] focus:outline-none focus:border-[#0A84FF]">
+                  <option value="">No Goal Link</option>
+                </select>
+                <select id="newBlockPriority" class="bg-black/50 border border-white/[0.1] rounded-xl px-3 py-2 text-[12px] text-[#E5E5EA] focus:outline-none focus:border-[#0A84FF]">
+                  <option value="normal">Normal</option>
+                  <option value="must">Must-Do</option>
+                </select>
+              </div>
             </div>
+          </div>
+
+          <!-- 1-TAP DISTRACTION AUTOPSY -->
+          <div id="distractionAutopsyCard" class="apple-card p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-[15px] font-semibold tracking-tight text-white">Focus Leak Autopsy</h2>
+                <p class="text-[11px] text-[#8E8E93]">Broke focus? Tap the real trigger so we fix your environment.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="topLeakBadge" class="px-2.5 py-1 rounded-full bg-[#FF375F]/15 border border-[#FF375F]/25 text-[#FF375F] text-[11px] font-semibold sf-num">Top leak (7d): None</span>
+                <button id="undoLeakBtn" type="button" class="text-[11px] text-[#8E8E93] hover:text-white transition">Undo</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button data-leak="Phone" type="button" class="px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-[12px] text-[#F5F5F7] transition">📱 Phone</button>
+              <button data-leak="Fatigue" type="button" class="px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-[12px] text-[#F5F5F7] transition">😴 Fatigue</button>
+              <button data-leak="Unclear Task" type="button" class="px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-[12px] text-[#F5F5F7] transition">❓ Unclear</button>
+              <button data-leak="Hunger" type="button" class="px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-[12px] text-[#F5F5F7] transition">🍽️ Hunger</button>
+              <button data-leak="Noise" type="button" class="px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-[12px] text-[#F5F5F7] transition">🔊 Noise</button>
+            </div>
+            <div id="leakBreakdownLine" class="text-[11px] text-[#636366] sf-num">No distractions logged in the last 7 days.</div>
           </div>
 
           <div class="apple-card p-6">
@@ -440,6 +439,107 @@
           </div>
         </div>
       </div>
+
+      <!-- TOP BENTO: BOARDS COUNTDOWN + PRE-BOARD + EXECUTION RING + STREAK -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- CBSE BOARDS COUNTDOWN HERO CARD -->
+        <div class="apple-card p-5 relative overflow-hidden flex flex-col justify-between">
+          <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-[#0A84FF]/15 blur-2xl pointer-events-none"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-medium text-[#8E8E93]">CBSE Boards 2027</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#0A84FF]/15 text-[#409CFF]">500 / 500</span>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline gap-2">
+              <span id="kpiBoardsDays" class="text-3xl font-bold sf-num text-white">73d</span>
+              <span class="text-[13px] font-medium text-[#409CFF]">to Feb 17</span>
+            </div>
+            <p class="text-[12px] text-[#8E8E93] mt-1">3 Pre-Boards → Final Boards</p>
+          </div>
+        </div>
+
+        <!-- Next Pre-Board Card -->
+        <div class="apple-card p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-medium text-[#8E8E93]">Next Pre-Board</span>
+            <span class="w-7 h-7 rounded-full bg-[#FF9F0A]/15 flex items-center justify-center">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#FF9F0A]"></i>
+            </span>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline gap-2">
+              <span id="kpiNextExamDays" class="text-3xl font-bold sf-num text-white">6d</span>
+              <span id="kpiNextExamName" class="text-[14px] font-semibold text-[#FF9F0A]">Tamil · Dec 10</span>
+            </div>
+            <p class="text-[12px] text-[#8E8E93] mt-1">Pre-Board 1 · Dec 10–23</p>
+          </div>
+        </div>
+
+        <!-- Daily Execution Ring -->
+        <div class="apple-card p-5 flex items-center justify-between gap-4">
+          <div>
+            <div class="text-[12px] font-medium text-[#8E8E93] mb-1">Daily Execution</div>
+            <div id="kpiExecutionPct" class="text-3xl font-bold sf-num text-white">0%</div>
+            <div id="kpiExecutionCount" class="text-[13px] text-[#0A84FF] font-medium mt-1 sf-num">0 of 3 blocks</div>
+          </div>
+          <div class="relative w-16 h-16 shrink-0">
+            <svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(10,132,255,0.18)" stroke-width="6"/>
+              <circle id="kpiRingArc" cx="32" cy="32" r="26" fill="none" stroke="#0A84FF" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.45s cubic-bezier(0.25,0.1,0.25,1);"/>
+            </svg>
+            <div class="hidden"><div id="kpiExecutionBar"></div></div>
+          </div>
+        </div>
+
+        <!-- Active Streak + Mistake Queue -->
+        <div class="apple-card p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-medium text-[#8E8E93]">Streak &amp; Retries</span>
+            <span id="kpiFloorBadge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#30D158]/15 text-[#30D158]">Standard</span>
+          </div>
+          <div class="mt-3 flex items-baseline justify-between">
+            <div id="kpiStreakDays" class="text-3xl font-bold sf-num text-[#30D158]">7d</div>
+            <div class="text-right">
+              <span id="kpiRetriesDue" class="text-xl font-bold sf-num text-[#FF375F]">2</span>
+              <span class="text-[11px] text-[#8E8E93] ml-1">retries</span>
+            </div>
+          </div>
+          <p class="text-[12px] text-[#8E8E93] mt-1">Nutrition &amp; Study firewalled</p>
+        </div>
+      </div>
+
+      <!-- SEPARATE AESTHETIC GRAPHS ON HOME: STUDY PULSE + QUICK GOALS PREVIEW -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 apple-card p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-[18px] font-semibold tracking-tight text-white">Deep Study Rhythm</h2>
+              <p class="text-[13px] text-[#8E8E93]">Daily focused study hours across your logged window.</p>
+            </div>
+            <div class="segmented-track inline-flex">
+              <button data-summary-metric="study" class="sum-metric-btn px-3.5 py-1 rounded-full text-[12px] font-medium bg-[#2C2C2E] text-white shadow">Study</button>
+              <button data-summary-metric="protein" class="sum-metric-btn px-3.5 py-1 rounded-full text-[12px] font-medium text-[#8E8E93] hover:text-white">Protein</button>
+            </div>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="summaryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 apple-card p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-[18px] font-semibold tracking-tight text-white">North Star Goals</h2>
+                <p class="text-[13px] text-[#8E8E93]">Active targets until Boards conclude.</p>
+              </div>
+              <button data-tab="goals" class="tab-jump-btn text-[12px] font-semibold text-[#0A84FF] hover:text-[#409CFF]">View All</button>
+            </div>
+            <div id="homeGoalsPreview" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+
     </section>
 
     <!-- ================= TAB 2: ACADEMICS ================= -->
@@ -459,6 +559,33 @@
             Projected <strong id="projectedTotal" class="text-white ml-1">-- / 500</strong>
           </div>
         </div>
+      </div>
+
+      <!-- LIVE EXAM READINESS % -->
+      <div id="examReadinessCard" class="apple-card p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-[17px] font-semibold tracking-tight text-white">Live Exam Readiness</h2>
+            <p class="text-[12px] text-[#8E8E93]">Auto-calculated from chapter mastery (75%) + mistake-vault clearance (25%).</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded-full bg-[#FF9F0A]/15 border border-[#FF9F0A]/30 text-[#FF9F0A] text-[11px] font-semibold">Next: Social Science · Mon Dec 14</span>
+            <span id="overallReadinessBadge" class="px-3 py-1 rounded-full bg-[#30D158]/15 border border-[#30D158]/30 text-[#30D158] text-[12px] font-semibold sf-num">--% Ready</span>
+          </div>
+        </div>
+        <div id="examReadinessGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+      </div>
+
+      <!-- MARKS-LEAKED ROOT-CAUSE DIAGNOSIS -->
+      <div id="marksLeakedCard" class="apple-card p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-[17px] font-semibold tracking-tight text-white">Marks-Leaked Diagnosis</h2>
+            <p class="text-[12px] text-[#8E8E93]">Root causes behind every logged error so you fix the exact habit costing marks.</p>
+          </div>
+          <span id="topMarkLeakBadge" class="px-3 py-1 rounded-full bg-[#FF375F]/15 border border-[#FF375F]/30 text-[#FF375F] text-[11px] font-semibold">Top Leak: None logged</span>
+        </div>
+        <div id="marksLeakedGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -549,7 +676,11 @@
             <button data-mfilter="cleared" class="mfilter-btn px-3.5 py-1 rounded-full text-[12px] font-medium">Cleared</button>
           </div>
 
-          <div id="mistakeList" class="space-y-2.5 flex-1 max-h-[310px] overflow-y-auto pr-1"></div>
+          <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/[0.06]">
+              <span class="text-[11px] text-[#8E8E93]">Spaced-Repetition Mode</span>
+              <button id="toggleSrModeBtn" type="button" class="px-2.5 py-1 rounded-full bg-[#FF9F0A]/15 border border-[#FF9F0A]/30 text-[#FF9F0A] text-[11px] font-semibold transition">PB1 Crunch (0d→1d→Exam)</button>
+            </div>
+            <div id="mistakeList" class="space-y-2.5 flex-1 max-h-[310px] overflow-y-auto pr-1"></div>
         </div>
       </div>
     </section>
@@ -611,6 +742,32 @@
           <div id="athAvgSleep" class="text-[12px] text-[#9E9CFF] font-medium mt-2">Avg Sleep: 8.0 h</div>
         </div>
       </div>
+      <!-- DAY 1 BASELINE VS. LATEST DELTA CARD -->
+      <div id="bodyDeltaCard" class="apple-card p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-[17px] font-semibold tracking-tight text-white">Day 1 Baseline vs. Current Delta</h2>
+            <p class="text-[12px] text-[#8E8E93]">Anchored to official Dec 9, 2026 baseline (67.7 kg · 38 in waist · 13 in neck · 162.0 cm · 30.6% US Navy BF).</p>
+          </div>
+          <span id="bodyDeltaDaysBadge" class="px-3 py-1 rounded-full bg-[#0A84FF]/15 border border-[#0A84FF]/30 text-[#64D2FF] text-[12px] font-semibold sf-num">Day 3 · Next Photo Check: Day 30 (Jan 8)</span>
+        </div>
+        <div id="bodyDeltaGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- AGE-15 GROWTH & RECOVERY GUARDRAIL -->
+      <div id="growthGuardrailCard" class="apple-card p-5 flex flex-wrap items-center justify-between gap-3 border border-[#30D158]/25">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="guardrailIconWrap" class="w-9 h-9 rounded-2xl bg-[#30D158]/15 text-[#30D158] flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div id="guardrailTitle" class="text-[14px] font-semibold text-white">Growth &amp; Recovery Optimal</div>
+            <div id="guardrailSub" class="text-[12px] text-[#8E8E93]">1,800–1,950 kcal active ceiling · 100g+ protein · 8.5–9h sleep protecting open growth plates.</div>
+          </div>
+        </div>
+        <span id="guardrailMetricBadge" class="px-3 py-1 rounded-full bg-[#30D158]/15 text-[#30D158] text-[11px] font-semibold sf-num shrink-0">3d Sleep: --h</span>
+      </div>
+
 
       <!-- HEVY-INSPIRED WORKOUT LOGGER + WORKOUT FEED -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -784,6 +941,18 @@
         <div id="goalsSummaryPill" class="px-4 py-2 rounded-full bg-[#30D158]/15 border border-[#30D158]/30 text-[13px] font-medium text-[#30D158] sf-num">
           4 Active Goals
         </div>
+
+      <!-- ACHIEVEMENTS: REAL-WORLD PROOF TIMELINE -->
+      <div id="achievementsTimelineCard" class="apple-card p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-[19px] font-semibold tracking-tight text-white">Achievements · Proof Timeline</h2>
+            <p class="text-[12px] text-[#8E8E93]">Zero fake badges — real physique deltas, strength PRs, and exam jumps from Day 1 to Boards.</p>
+          </div>
+          <span id="achievementsUnlockedBadge" class="px-3 py-1 rounded-full bg-[#30D158]/15 border border-[#30D158]/30 text-[#30D158] text-[12px] font-semibold sf-num">1 / 4 Proof Gates</span>
+        </div>
+        <div id="achievementsTimelineGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+      </div>
       </div>
 
       <!-- Goals Cards Grid -->
@@ -887,7 +1056,7 @@
         <i data-lucide="dumbbell" class="w-4 h-4"></i><span>Gym</span>
       </button>
       <button data-tab="goals" class="tab-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium">
-        <i data-lucide="target" class="w-4 h-4"></i><span>Goals</span>
+        <i data-lucide="target" class="w-4 h-4"></i><span>Achievements</span>
       </button>
       <button data-tab="telemetry" class="tab-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium">
         <i data-lucide="activity" class="w-4 h-4"></i><span>Trends</span>
@@ -899,6 +1068,59 @@
   <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-full bg-[#1C1C1E]/95 backdrop-blur-xl border border-white/[0.14] text-[13px] font-medium text-white shadow-2xl flex items-center gap-2">
     <span class="w-2 h-2 rounded-full bg-[#30D158]"></span>
     <span id="toastMsg">Saved</span>
+  </div>
+
+  
+  <!-- ALERTS, SOUND & NOTIFICATIONS MODAL -->
+  <div id="alertsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="apple-card w-full max-w-md p-6 space-y-5 border border-white/[0.12]">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[18px] font-semibold text-white">Alerts, Sound &amp; Sync</h3>
+          <p class="text-[12px] text-[#8E8E93]">Phone notifications, haptics, timer chime &amp; 2-way offline sync.</p>
+        </div>
+        <button id="closeAlertsModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.15] flex items-center justify-center text-[#A1A1A6]">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="apple-inset p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[13px] font-semibold text-white">Phone Notifications</div>
+            <div id="notifPermStatus" class="text-[11px] text-[#8E8E93]">Focus end, Rest end, 10:00 PM wind-down &amp; 8:30 PM To-Do check</div>
+          </div>
+          <button id="enableNotifBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-[#0A84FF] hover:bg-[#0071E3] text-white text-[12px] font-semibold shrink-0 transition">Enable</button>
+        </div>
+
+        <div class="apple-inset p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[13px] font-semibold text-white">Haptic Vibration</div>
+            <div class="text-[11px] text-[#8E8E93]">Vibrate on timer finish &amp; task check-off</div>
+          </div>
+          <button id="toggleHapticsBtn" type="button" class="ios-switch active" aria-label="Toggle Haptics"></button>
+        </div>
+
+        <div class="apple-inset p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[13px] font-semibold text-white">Timer Chime Sound</div>
+              <div id="chimeSourceLabel" class="text-[11px] text-[#8E8E93]">Timer: Marimba Triad · Notif: Two-Tone Bell (Offline)</div>
+            </div>
+            <button id="testChimeBtn" type="button" class="px-3 py-1 rounded-full bg-[#30D158]/15 hover:bg-[#30D158]/25 text-[#30D158] text-[12px] font-semibold transition">Test</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <label class="px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-medium text-white cursor-pointer transition">
+              Upload Custom Sound (.mp3/.wav)
+              <input id="customChimeInput" type="file" accept="audio/*" class="hidden" />
+            </label>
+            <button id="resetChimeBtn" type="button" class="px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.1] text-[11px] text-[#8E8E93] hover:text-white transition">Reset Default</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-[11px] text-[#636366] leading-relaxed">
+        Offline mode active: all edits save locally and auto-sync to your Google Sheet the moment you reconnect.
+      </div>
+    </div>
   </div>
 
   <script>
@@ -985,12 +1207,13 @@
         floorMode: false,
         summaryMetric: 'study',
         syncUrl: '',
+        lastActiveDate: '2026-12-11',
         todayBlocks: [
-          { id: 'a_study1', text: 'Study Sprint 1 (45m) — Social Science Ch 1', pillar: 'Academics', done: false, studyHrs: 0.75 },
-          { id: 'a_study2', text: 'Study Sprint 2 (45m) — Social Science Ch 2', pillar: 'Academics', done: false, studyHrs: 0.75 },
-          { id: 'a_study3', text: 'Study Sprint 3 (45m) — Social Science Ch 3', pillar: 'Academics', done: false, studyHrs: 0.75 },
-          { id: 'a_move', text: 'Move — 20m Floor / 60m Full Workout (anytime evening)', pillar: 'Athleticism', done: false, anchorType: 'workout' },
-          { id: 'a_night', text: 'Night Lock — Clean Dinner, Whey & 10:30 PM Sleep', pillar: 'Recovery', done: false, anchorType: 'night' }
+          { id: 'a_study1', text: 'Study Sprint 1 (45m) — Social Science Ch 1', pillar: 'Academics', done: false, studyHrs: 0.75, goalId: 'g_boards', goalDelta: 1, priority: 'must' },
+          { id: 'a_study2', text: 'Study Sprint 2 (45m) — Social Science Ch 2', pillar: 'Academics', done: false, studyHrs: 0.75, goalId: 'g_boards', goalDelta: 1, priority: 'must' },
+          { id: 'a_study3', text: 'Study Sprint 3 (45m) — Social Science Ch 3', pillar: 'Academics', done: false, studyHrs: 0.75, goalId: 'g_boards', goalDelta: 1, priority: 'normal' },
+          { id: 'a_move', text: 'Move — 20m Floor / 60m Full Workout', pillar: 'Athleticism', done: false, anchorType: 'workout', goalId: 'g_pullups', goalDelta: 0.5, priority: 'must' },
+          { id: 'a_night', text: 'Night Lock — Clean Dinner, Whey & 10:30 PM Sleep', pillar: 'Recovery', done: false, anchorType: 'night', goalId: 'g_weight', goalDelta: -0.1, priority: 'normal' }
         ],
         todayPulse: {
           date: '2026-12-09',
@@ -1000,7 +1223,9 @@
           studyHrs: 0,
           energy: 4,
           nutritionClean: true,
-          sleepLockHit: true
+          sleepLockHit: true,
+          waterL: 0,
+          steps: 0
         },
         pulseHistory: [
           { date: '2026-12-09', weight: 67.7, sleep: 7.5, protein: 100, studyHrs: 0, energy: 4, nutritionClean: true, sleepLockHit: true, floorMode: false }
@@ -1080,7 +1305,7 @@
           sessions: []
         },
         measurements: [
-          { date: '2026-12-09', waist: 38, chest: 37, shoulders: 16, arms: 12.5, neck: 17, height: 162 }
+          { date: '2026-12-09', waist: 38, chest: 37, shoulders: 16, arms: 12.5, neck: 13, height: 162 }
         ],
         goals: [
           { id: 'g_boards', title: 'CBSE Class 10 Boards (500/500 Target)', pillar: 'Academics', current: 450, target: 500, start: 400, unit: 'pts', lowerBetter: false },
@@ -1118,6 +1343,9 @@
         if (!Array.isArray(merged.measurements)) merged.measurements = [];
         if (!Array.isArray(merged.goals)) merged.goals = [];
         if (!Array.isArray(merged.mistakes)) merged.mistakes = [];
+        if (!Array.isArray(merged.distractions)) merged.distractions = [];
+        if (!Array.isArray(merged.focusLog)) merged.focusLog = [];
+        if (!merged.srMode) merged.srMode = 'crunch';
         merged.scores = Object.assign({}, base.scores, (incoming && incoming.scores) || {});
         merged.chapters = Object.assign({}, base.chapters, (incoming && incoming.chapters) || {});
         merged.manualMilestones = Object.assign({}, base.manualMilestones || { day1: true }, (incoming && incoming.manualMilestones) || {});
@@ -1133,7 +1361,22 @@
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) return mergeState(DEFAULT_STATE, JSON.parse(raw), false);
+          if (raw) {
+            const loaded = mergeState(DEFAULT_STATE, JSON.parse(raw), false);
+            const todayIso = getTodayISO();
+            if (loaded.lastActiveDate && loaded.lastActiveDate !== todayIso) {
+              loaded.todayBlocks = (loaded.todayBlocks || []).map(b => {
+                if (b.anchorType || b.id.startsWith('a_')) return Object.assign({}, b, { done: false, rolledOver: false });
+                return b.done ? null : Object.assign({}, b, { rolledOver: true });
+              }).filter(Boolean);
+              loaded.todayPulse.date = todayIso;
+              loaded.todayPulse.waterL = 0;
+              loaded.todayPulse.steps = 0;
+              loaded.todayPulse.sunlight = false;
+              loaded.lastActiveDate = todayIso;
+            }
+            return loaded;
+          }
         } catch (e) {}
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
@@ -1145,8 +1388,69 @@
         if (charts[key]) { charts[key].destroy(); charts[key] = null; }
       }
 
-      function saveState() {
+      let __pushTimer = null;
+      const PENDING_PUSH_KEY = 'apex_pending_push_v7';
+
+      function updateSyncBadge(mode, text) {
+        const dot = document.getElementById('syncStatusDot');
+        const lbl = document.getElementById('syncStatusText');
+        if (!dot || !lbl) return;
+        if (mode === 'offline') {
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-[#FF9F0A]';
+          lbl.textContent = text || 'Offline';
+        } else if (mode === 'syncing') {
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-[#0A84FF] animate-pulse';
+          lbl.textContent = text || 'Syncing';
+        } else {
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-[#30D158]';
+          lbl.textContent = text || 'Synced';
+        }
+      }
+
+      async function pushStateToJarvis() {
+        if (!SHEET_SYNC_URL) return;
+        if (!navigator.onLine) {
+          try { localStorage.setItem(PENDING_PUSH_KEY, '1'); } catch (e) {}
+          updateSyncBadge('offline', 'Offline · Queued');
+          return;
+        }
+        try {
+          updateSyncBadge('syncing', 'Saving');
+          const res = await fetch(SHEET_SYNC_URL, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(state)
+          });
+          if (res.ok) {
+            try { localStorage.removeItem(PENDING_PUSH_KEY); } catch (e) {}
+            updateSyncBadge('synced', 'Synced');
+          } else {
+            try { localStorage.setItem(PENDING_PUSH_KEY, '1'); } catch (e) {}
+            updateSyncBadge('offline', 'Saved Locally');
+          }
+        } catch (e) {
+          try { localStorage.setItem(PENDING_PUSH_KEY, '1'); } catch (e) {}
+          updateSyncBadge('offline', navigator.onLine ? 'Local Only' : 'Offline · Queued');
+        }
+      }
+
+      function schedulePushToJarvis() {
+        try { localStorage.setItem(PENDING_PUSH_KEY, '1'); } catch (e) {}
+        if (!navigator.onLine) {
+          updateSyncBadge('offline', 'Offline · Queued');
+          return;
+        }
+        clearTimeout(__pushTimer);
+        __pushTimer = setTimeout(pushStateToJarvis, 1200);
+      }
+
+      function saveState(fromRemote) {
+        if (!fromRemote) {
+          state.updatedAt = new Date().toISOString();
+        }
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (!fromRemote) schedulePushToJarvis();
       }
 
       function showToast(msg) {
@@ -1552,7 +1856,16 @@
         el.innerHTML = html;
       }
 
+      if (new URLSearchParams(window.location.search).get('widget') === '1') {
+        document.body.classList.add('widget-mode');
+      }
+
       function renderCommand() {
+        const dtEl = document.getElementById('homeTodayDate');
+        if (dtEl) {
+          const fmt = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+          dtEl.textContent = `${fmt} · 2-Pillar Focus`;
+        }
         const total = state.todayBlocks.length;
         const done = state.todayBlocks.filter(b => b.done).length;
         const pct = total ? Math.round((done / total) * 100) : 0;
@@ -1603,30 +1916,70 @@
           `;
         }).join('');
 
-        document.getElementById('todayBlocksList').innerHTML = !state.todayBlocks.length ? '<div class="p-5 rounded-2xl border border-dashed border-white/[0.1] text-center text-[13px] text-[#636366]">No blocks added for today. Add up to 3 core blocks below.</div>' : state.todayBlocks.map(b => {
+        // Update Water & Steps quick strip + EOD Countdown + Goal Link dropdown
+        const wEl = document.getElementById('quickWaterVal');
+        if (wEl) wEl.textContent = `${(Number(state.todayPulse.waterL) || 0).toFixed(1)} / 3.5 L`;
+        const qSun = document.getElementById('quickSunVal');
+        const qSunBtn = document.getElementById('toggleSunBtn');
+        if (qSun && qSunBtn) {
+          const gotSun = !!(state.todayPulse && state.todayPulse.sunlight);
+          qSun.textContent = gotSun ? 'Locked ✓' : 'Not logged';
+          qSun.className = gotSun ? 'text-[13px] font-semibold sf-num text-[#30D158]' : 'text-[13px] font-semibold sf-num text-[#FF9F0A]';
+          qSunBtn.textContent = gotSun ? '✓ Done' : '☀️ Done';
+        }
+        renderDistractionAutopsy();
+        renderFocusSprintBadge();
+        const sEl = document.getElementById('quickStepsVal');
+        if (sEl) sEl.textContent = `${(Number(state.todayPulse.steps) || 0).toLocaleString()} / 10,000`;
+
+        const eodPill = document.getElementById('eodCountdownPill');
+        if (eodPill) {
+          const now = new Date();
+          const lock = new Date(now);
+          lock.setHours(22, 30, 0, 0);
+          const diffMins = Math.max(0, Math.round((lock - now) / 60000));
+          const hrs = Math.floor(diffMins / 60);
+          const mins = diffMins % 60;
+          eodPill.textContent = diffMins > 0 ? `${hrs}h ${mins}m till Sleep Lock` : 'Sleep Lock Window';
+        }
+
+        const goalSel = document.getElementById('newBlockGoal');
+        if (goalSel) {
+          const curVal = goalSel.value;
+          goalSel.innerHTML = '<option value="">No Goal Link</option>' + (state.goals || []).map(g => `<option value="${g.id}">→ ${g.title.slice(0, 26)}</option>`).join('');
+          goalSel.value = curVal;
+        }
+
+        const sortedBlocks = [...state.todayBlocks].sort((a, b) => {
+          if (Boolean(a.done) !== Boolean(b.done)) return a.done ? 1 : -1;
+          const pa = a.priority === 'must' ? 0 : 1;
+          const pb = b.priority === 'must' ? 0 : 1;
+          return pa - pb;
+        });
+
+        document.getElementById('todayBlocksList').innerHTML = !sortedBlocks.length ? '<div class="p-5 rounded-2xl border border-dashed border-white/[0.1] text-center text-[13px] text-[#636366]">No to-dos for today yet. Add your targets below.</div>' : sortedBlocks.map(b => {
           const isAth = b.pillar === 'Athleticism' || b.pillar === 'Gym & Body';
           const dotColor = b.pillar === 'Academics' ? 'bg-[#0A84FF]' : isAth ? 'bg-[#30D158]' : 'bg-[#5E5CE6]';
-          const pillStyle = b.pillar === 'Academics'
-            ? 'text-[#409CFF] bg-[#0A84FF]/12'
-            : isAth
-              ? 'text-[#30D158] bg-[#30D158]/12'
-              : 'text-[#9E9CFF] bg-[#5E5CE6]/15';
+          const linkedGoal = b.goalId ? (state.goals || []).find(g => g.id === b.goalId) : null;
           return `
-            <div class="flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border ${b.done ? 'border-[#30D158]/25 bg-[#30D158]/[0.06]' : 'border-white/[0.06] bg-[#2C2C2E]/40'} transition">
-              <button data-toggle-block="${b.id}" class="flex items-center gap-3.5 text-left flex-1 min-w-0">
-                <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition ${b.done ? 'bg-[#30D158] border-[#30D158] text-black' : 'border-[#636366]'}">
+            <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border ${b.done ? 'border-[#30D158]/25 bg-[#30D158]/[0.06]' : b.priority === 'must' ? 'border-[#FF9F0A]/25 bg-[#2C2C2E]/55' : 'border-white/[0.06] bg-[#2C2C2E]/40'} transition">
+              <button type="button" data-toggle-block="${b.id}" class="flex items-start gap-3 text-left flex-1 min-w-0">
+                <span class="w-5 h-5 mt-0.5 rounded-full border-2 flex items-center justify-center shrink-0 transition ${b.done ? 'bg-[#30D158] border-[#30D158] text-black' : b.priority === 'must' ? 'border-[#FF9F0A]' : 'border-[#636366]'}">
                   ${b.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
                 </span>
-                <span class="text-[14px] leading-snug ${b.done ? 'line-through text-[#636366]' : 'text-[#F5F5F7] font-medium'}">${b.text}</span>
+                <div class="min-w-0">
+                  <div class="text-[14px] leading-snug ${b.done ? 'line-through text-[#636366]' : 'text-[#F5F5F7] font-medium'}">${b.text}</div>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span class="inline-flex items-center gap-1 text-[10px] font-medium text-[#8E8E93]"><span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>${b.pillar}</span>
+                    ${b.priority === 'must' && !b.done ? '<span class="text-[10px] font-semibold text-[#FF9F0A]">· Must-Do</span>' : ''}
+                    ${b.rolledOver && !b.done ? '<span class="text-[10px] font-medium text-[#FF375F]">· Rolled Over</span>' : ''}
+                    ${linkedGoal ? `<span class="text-[10px] font-medium text-[#409CFF]">· Links to ${linkedGoal.title.split('(')[0].trim()}</span>` : ''}
+                  </div>
+                </div>
               </button>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full ${pillStyle}">
-                  <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>${b.pillar}
-                </span>
-                <button data-del-block="${b.id}" class="p-1.5 rounded-full text-[#636366] hover:text-[#FF375F] hover:bg-white/[0.06] transition" title="Remove">
-                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
+              <button type="button" data-del-block="${b.id}" class="p-1.5 rounded-full text-[#636366] hover:text-[#FF375F] hover:bg-white/[0.06] transition shrink-0" title="Remove">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
           `;
         }).join('');
@@ -1690,6 +2043,8 @@
         }).join('');
 
         document.getElementById('projectedTotal').textContent = filledCount > 0 ? `${theorySum + filledCount * 20} / ${filledCount * 100}` : '-- / 500';
+        renderExamReadiness();
+        renderMarksLeaked();
 
         const subKeys = Object.keys(state.chapters);
         document.getElementById('subjectFilterBtns').innerHTML = subKeys.map(s => {
@@ -1721,26 +2076,52 @@
             : 'mfilter-btn px-3.5 py-1 rounded-full text-[12px] font-medium text-[#8E8E93] hover:text-white';
         });
 
+        const srBtn = document.getElementById('toggleSrModeBtn');
+        if (srBtn) {
+          const isCrunch = (state.srMode || 'crunch') === 'crunch';
+          srBtn.textContent = isCrunch ? 'PB1 Crunch (0d→1d→Exam)' : 'Boards Lock (1d→3d→7d→14d)';
+          srBtn.className = isCrunch
+            ? 'px-2.5 py-1 rounded-full bg-[#FF9F0A]/15 border border-[#FF9F0A]/30 text-[#FF9F0A] text-[11px] font-semibold transition'
+            : 'px-2.5 py-1 rounded-full bg-[#0A84FF]/15 border border-[#0A84FF]/30 text-[#64D2FF] text-[11px] font-semibold transition';
+        }
+        const todayIsoSr = getTodayISO();
         const filtered = state.mistakes.filter(m => state.mistakeFilter === 'pending' ? !m.cleared : m.cleared);
+        filtered.sort((a, b) => (a.nextReviewDate || a.date || '').localeCompare(b.nextReviewDate || b.date || ''));
         const mList = document.getElementById('mistakeList');
         if (!filtered.length) {
           mList.innerHTML = `<div class="p-5 rounded-2xl border border-dashed border-white/[0.1] text-center text-[13px] text-[#636366]">No ${state.mistakeFilter} errors logged yet.</div>`;
         } else {
-          mList.innerHTML = filtered.map(m => `
-            <div class="apple-inset p-3.5 space-y-1.5">
+          mList.innerHTML = filtered.map(m => {
+            const step = Number(m.reviewStep) || 0;
+            const nextDt = m.nextReviewDate || m.date || todayIsoSr;
+            const isDue = !m.cleared && nextDt <= todayIsoSr;
+            const dueBadge = m.cleared
+              ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#30D158]/15 text-[#30D158]">Locked ✓</span>`
+              : isDue
+                ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FF9F0A]/20 text-[#FF9F0A]">Due Today · Rev #${step + 1}</span>`
+                : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#64D2FF]">Next: ${nextDt}</span>`;
+            return `
+            <div class="apple-inset p-3.5 space-y-1.5 ${isDue ? 'border border-[#FF9F0A]/35' : ''}">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[13px] font-semibold text-white">${m.chapter}</span>
-                <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#FF375F]/15 text-[#FF375F]">${m.type}</span>
+                <span class="text-[13px] font-semibold text-white truncate">${m.chapter}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${dueBadge}
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#FF375F]/15 text-[#FF375F]">${m.type}</span>
+                </div>
               </div>
               <p class="text-[12px] text-[#A1A1A6]">${m.note}</p>
-              <div class="flex items-center justify-between pt-1">
+              <div class="flex items-center justify-between pt-1 gap-2">
                 <span class="text-[11px] sf-num text-[#636366]">${m.date}</span>
-                <button data-toggle-mistake="${m.id}" class="text-[12px] font-semibold ${m.cleared ? 'text-[#8E8E93] hover:text-white' : 'text-[#30D158] hover:text-[#4CD964]'}">
-                  ${m.cleared ? 'Reopen' : 'Mark Cleared'}
-                </button>
+                <div class="flex items-center gap-3">
+                  ${!m.cleared ? `<button data-review-mistake="${m.id}" class="text-[12px] font-semibold text-[#0A84FF] hover:text-[#64D2FF]">Reviewed ✓</button>` : ''}
+                  <button data-toggle-mistake="${m.id}" class="text-[12px] font-semibold ${m.cleared ? 'text-[#8E8E93] hover:text-white' : 'text-[#30D158] hover:text-[#4CD964]'}">
+                    ${m.cleared ? 'Reopen' : 'Clear'}
+                  </button>
+                </div>
               </div>
             </div>
-          `).join('');
+          `;
+          }).join('');
         }
 
         renderAcademicsCharts();
@@ -1764,37 +2145,65 @@
         document.getElementById('hevyVolumeTotal').textContent = String(Math.round(totalVol));
         document.getElementById('hevySetsDone').textContent = String(setsDone);
 
+        function findPrevExerciseSets(exName) {
+          const target = (exName || '').trim().toLowerCase();
+          if (!target || !state.athleticism || !Array.isArray(state.athleticism.sessions)) return null;
+          for (const sess of state.athleticism.sessions) {
+            if (!Array.isArray(sess.exercises)) continue;
+            const match = sess.exercises.find(e => (e.name || '').trim().toLowerCase() === target && Array.isArray(e.sets) && e.sets.length);
+            if (match) return { date: sess.date, sets: match.sets };
+          }
+          return null;
+        }
+
         const cont = document.getElementById('hevyExercisesContainer');
-        cont.innerHTML = !w.exercises.length ? '<div class="p-5 rounded-2xl border border-dashed border-white/[0.1] text-center text-[13px] text-[#636366]">Pick a preset above or add an exercise to start logging sets.</div>' : w.exercises.map((ex, exIdx) => `
+        cont.innerHTML = !w.exercises.length ? '<div class="p-5 rounded-2xl border border-dashed border-white/[0.1] text-center text-[13px] text-[#636366]">Pick a preset above or add an exercise to start logging sets.</div>' : w.exercises.map((ex, exIdx) => {
+          const prevEx = findPrevExerciseSets(ex.name);
+          return `
           <div class="apple-inset p-4 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[14px] font-semibold text-[#409CFF]">${ex.name}</span>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[14px] font-semibold text-[#409CFF] truncate">${ex.name}</span>
+                ${prevEx ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.06] text-[#8E8E93] sf-num shrink-0">Last: ${prevEx.date}</span>` : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.04] text-[#636366] shrink-0">Baseline</span>`}
+              </div>
               <div class="flex items-center gap-2">
                 <button data-hevy-addset="${exIdx}" class="text-[11px] font-medium text-[#30D158] hover:text-[#4CD964]">+ Set</button>
                 <button data-hevy-delex="${exIdx}" class="text-[11px] text-[#636366] hover:text-[#FF375F]">Remove</button>
               </div>
             </div>
             <div class="grid grid-cols-12 gap-2 text-[10px] uppercase tracking-wider text-[#8E8E93] px-1">
-              <span class="col-span-2">Set</span>
-              <span class="col-span-4">KG (0=BW)</span>
-              <span class="col-span-4">Reps</span>
-              <span class="col-span-2 text-right">Done</span>
+              <span class="col-span-3">Set / Prev</span>
+              <span class="col-span-3">KG (0=BW)</span>
+              <span class="col-span-3">Reps</span>
+              <span class="col-span-3 text-right">Done</span>
             </div>
-            ${ex.sets.map((s, sIdx) => `
+            ${ex.sets.map((s, sIdx) => {
+              const ps = prevEx && prevEx.sets[sIdx] ? prevEx.sets[sIdx] : null;
+              const prevLbl = ps ? `${Number(ps.kg) > 0 ? ps.kg + 'kg' : 'BW'}×${ps.reps}` : '—';
+              const curKg = Number(s.kg) || 0;
+              const curReps = Number(s.reps) || 0;
+              const beat = ps && (curKg > (Number(ps.kg) || 0) || (curKg === (Number(ps.kg) || 0) && curReps > (Number(ps.reps) || 0)));
+              const targetHint = ps ? (beat ? '<span class="text-[#30D158] font-semibold">PR ↑</span>' : `<span class="text-[#FF9F0A]">→ ${Number(ps.reps) + 1}</span>`) : '';
+              return `
               <div class="grid grid-cols-12 gap-2 items-center px-1 py-1 rounded-xl ${s.done ? 'bg-[#30D158]/10' : ''}">
-                <span class="col-span-2 text-[12px] sf-num text-[#A1A1A6] font-medium">${sIdx + 1}</span>
-                <input data-hevy-field="kg" data-ex="${exIdx}" data-set="${sIdx}" type="number" step="0.5" min="0" value="${s.kg}" class="col-span-4 bg-black/50 border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-[12px] sf-num text-white focus:outline-none focus:border-[#0A84FF]" />
-                <input data-hevy-field="reps" data-ex="${exIdx}" data-set="${sIdx}" type="number" step="1" min="0" value="${s.reps}" class="col-span-4 bg-black/50 border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-[12px] sf-num text-white focus:outline-none focus:border-[#0A84FF]" />
-                <div class="col-span-2 flex items-center justify-end gap-1.5">
+                <div class="col-span-3 leading-tight">
+                  <div class="text-[12px] sf-num text-[#F5F5F7] font-semibold">#${sIdx + 1} ${targetHint}</div>
+                  <div class="text-[10px] sf-num text-[#8E8E93] truncate" title="Previous session Set #${sIdx + 1}">Prev: ${prevLbl}</div>
+                </div>
+                <input data-hevy-field="kg" data-ex="${exIdx}" data-set="${sIdx}" type="number" step="0.5" min="0" value="${s.kg}" class="col-span-3 bg-black/50 border border-white/[0.08] rounded-lg px-2 py-1.5 text-[12px] sf-num text-white focus:outline-none focus:border-[#0A84FF]" />
+                <input data-hevy-field="reps" data-ex="${exIdx}" data-set="${sIdx}" type="number" step="1" min="0" value="${s.reps}" class="col-span-3 bg-black/50 border border-white/[0.08] rounded-lg px-2 py-1.5 text-[12px] sf-num text-white focus:outline-none focus:border-[#0A84FF]" />
+                <div class="col-span-3 flex items-center justify-end gap-1.5">
                   <button type="button" data-hevy-check="${exIdx}:${sIdx}" class="w-7 h-7 rounded-lg flex items-center justify-center transition ${s.done ? 'bg-[#30D158] text-black' : 'bg-white/[0.08] text-[#8E8E93] hover:text-white'}" aria-label="Mark set done">
                     <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
                   </button>
                   <button type="button" data-hevy-delset="${exIdx}:${sIdx}" class="w-6 h-7 rounded-lg flex items-center justify-center text-[#636366] hover:text-[#FF375F] transition text-[12px]" title="Delete set">×</button>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
-        `).join('');
+        `;
+        }).join('');
         lucide.createIcons();
       }
 
@@ -1839,12 +2248,15 @@
           `).join('');
         }
 
+        renderBodyDelta();
+        renderGrowthGuardrail();
         renderHevyBuilder();
         renderGymBodyCharts();
       }
 
       /* ========== RENDER GOALS ========== */
       function renderGoals() {
+        renderAchievementsTimeline();
         document.getElementById('goalsSummaryPill').textContent = `${state.goals.length} Active Goals`;
         document.getElementById('goalsGrid').innerHTML = !state.goals.length ? '<div class="md:col-span-2 apple-card p-8 text-center text-[14px] text-[#8E8E93]">No goals logged yet. Create your first measurable goal below.</div>' : state.goals.map(g => {
           const gp = goalPct(g);
@@ -1994,10 +2406,27 @@
           const blk = state.todayBlocks.find(b => b.id === toggleBtn.getAttribute('data-toggle-block'));
           if (blk) {
             blk.done = !blk.done;
+            // Feature #2: Auto-update linked Goal progress cleanly (reversible on untick)
+            if (blk.goalId) {
+              const g = (state.goals || []).find(x => x.id === blk.goalId);
+              if (g) {
+                const baseDelta = blk.goalDelta !== undefined ? Number(blk.goalDelta) : (g.lowerBetter ? -0.1 : 1);
+                const dir = blk.done ? 1 : -1;
+                g.current = Number((Number(g.current) + dir * baseDelta).toFixed(2));
+              }
+            }
+            // Feature #8: Auto-clear linked Mistake Notebook item
+            if (blk.mistakeId) {
+              const m = (state.mistakes || []).find(x => x.id === blk.mistakeId);
+              if (m) m.cleared = Boolean(blk.done);
+            }
             syncAnchorsToPulse();
             saveState();
             renderCommand();
-            if (blk.done) showToast('Anchor ticked · Pulse synced');
+            const allDone = state.todayBlocks.length > 0 && state.todayBlocks.every(x => x.done);
+            if (allDone) showToast('100% of Today Completed · Day Locked');
+            else if (blk.done && blk.goalId) showToast('Done · Linked Goal updated');
+            else if (blk.done) showToast('Task completed · Pulse synced');
           }
           return;
         }
@@ -2026,12 +2455,93 @@
         const text = input.value.trim();
         if (!text) return;
         const pillar = document.getElementById('newBlockPillar').value;
-        state.todayBlocks.push({ id: 'b_' + Date.now(), text, pillar, done: false });
+        const goalId = document.getElementById('newBlockGoal') ? document.getElementById('newBlockGoal').value : '';
+        const priority = document.getElementById('newBlockPriority') ? document.getElementById('newBlockPriority').value : 'normal';
+        const g = goalId ? (state.goals || []).find(x => x.id === goalId) : null;
+        const goalDelta = g ? (g.lowerBetter ? -0.1 : 1) : 0;
+        state.todayBlocks.push({
+          id: 'b_' + Date.now(),
+          text,
+          pillar,
+          done: false,
+          priority,
+          studyHrs: pillar === 'Academics' ? 0.75 : 0,
+          goalId: goalId || undefined,
+          goalDelta: goalId ? goalDelta : undefined
+        });
         input.value = '';
         saveState();
         renderCommand();
-        showToast('Block added');
+        showToast(goalId ? 'To-Do added & linked to Goal' : 'To-Do added');
       });
+
+      // Feature #3: Built-in 45m Focus Sprint Timer on Home page
+      let focusTimerInt = null;
+      let focusSecs = 45 * 60;
+      const focusBtn = document.getElementById('focusTimerBtn');
+      if (focusBtn) {
+        focusBtn.addEventListener('click', () => {
+          if (focusTimerInt) {
+            clearInterval(focusTimerInt);
+            focusTimerInt = null;
+            focusBtn.textContent = '▶ 45:00 Focus';
+            return;
+          }
+          focusSecs = 45 * 60;
+          focusBtn.textContent = '⏸ 45:00';
+          focusTimerInt = setInterval(() => {
+            focusSecs--;
+            if (focusSecs <= 0) {
+              clearInterval(focusTimerInt);
+              focusTimerInt = null;
+              focusBtn.textContent = '▶ 45:00 Focus';
+              const nextStudy = state.todayBlocks.find(b => b.pillar === 'Academics' && !b.done);
+              if (nextStudy) {
+                nextStudy.done = true;
+                if (nextStudy.goalId) {
+                  const g = (state.goals || []).find(x => x.id === nextStudy.goalId);
+                  if (g) g.current = Number((Number(g.current) + (Number(nextStudy.goalDelta) || 1)).toFixed(2));
+                }
+                syncAnchorsToPulse();
+                saveState();
+                renderCommand();
+              }
+              const sprintInp = document.getElementById('focusSprintGoalInput');
+              const sprintGoal = (sprintInp && sprintInp.value.trim()) || '45m Deep Focus Block';
+              if (!Array.isArray(state.focusLog)) state.focusLog = [];
+              state.focusLog.unshift({ date: getTodayISO(), ts: Date.now(), goal: sprintGoal });
+              if (sprintInp) sprintInp.value = '';
+              saveState();
+              triggerAlert('45m Focus Sprint Complete', `Finished: ${sprintGoal}`, 'timer');
+              showToast('45m Focus Sprint complete · Auto-ticked!');
+              return;
+            }
+            const m = String(Math.floor(focusSecs / 60)).padStart(2, '0');
+            const s = String(focusSecs % 60).padStart(2, '0');
+            focusBtn.textContent = `⏸ ${m}:${s}`;
+          }, 1000);
+        });
+      }
+
+      // Feature #9: Hydration & Steps Quick-Tap Strip
+      const waterBtn = document.getElementById('addWaterBtn');
+      if (waterBtn) {
+        waterBtn.addEventListener('click', () => {
+          const cur = Number(state.todayPulse.waterL) || 0;
+          state.todayPulse.waterL = cur >= 4.0 ? 0 : Number((cur + 0.5).toFixed(1));
+          saveState();
+          renderCommand();
+        });
+      }
+      const stepsBtn = document.getElementById('addStepsBtn');
+      if (stepsBtn) {
+        stepsBtn.addEventListener('click', () => {
+          const cur = Number(state.todayPulse.steps) || 0;
+          state.todayPulse.steps = cur >= 15000 ? 0 : cur + 1000;
+          saveState();
+          renderCommand();
+        });
+      }
 
       document.getElementById('pulseEnergy').addEventListener('input', (e) => {
         document.getElementById('pulseEnergyVal').textContent = `${e.target.value} / 5`;
@@ -2115,7 +2625,9 @@
         const type = document.getElementById('mistakeType').value;
         const note = document.getElementById('mistakeNote').value.trim();
         if (!chap || !note) { showToast('Enter chapter and mistake note'); return; }
-        state.mistakes.unshift({ id: 'm_' + Date.now(), chapter: chap, type, note, date: state.todayPulse.date, cleared: false });
+        const mId = 'm_' + Date.now();
+        state.mistakes.unshift({ id: mId, chapter: chap, type, note, date: state.todayPulse.date, cleared: false });
+        state.todayBlocks.push({ id: 'bm_' + Date.now(), text: `Retry Mistake: ${chap} (${type})`, pillar: 'Academics', done: false, priority: 'must', studyHrs: 0.25, mistakeId: mId, goalId: 'g_boards', goalDelta: 1 });
         document.getElementById('mistakeChapter').value = '';
         document.getElementById('mistakeNote').value = '';
         saveState();
@@ -2128,7 +2640,43 @@
         btn.addEventListener('click', () => { state.mistakeFilter = btn.getAttribute('data-mfilter'); renderAcademics(); });
       });
 
+      function addDaysIso(iso, days) {
+        const d = new Date((iso || getTodayISO()) + 'T00:00:00');
+        d.setDate(d.getDate() + days);
+        return d.toISOString().slice(0, 10);
+      }
+
+      const srToggleBtn = document.getElementById('toggleSrModeBtn');
+      if (srToggleBtn) {
+        srToggleBtn.addEventListener('click', () => {
+          state.srMode = (state.srMode || 'crunch') === 'crunch' ? 'boards' : 'crunch';
+          saveState();
+          renderAcademics();
+          showToast(state.srMode === 'crunch' ? 'PB1 Crunch intervals active (0d→1d→Exam)' : 'Boards Lock intervals active (1d→3d→7d→14d)');
+        });
+      }
+
       document.getElementById('mistakeList').addEventListener('click', (e) => {
+        const revBtn = e.target.closest('[data-review-mistake]');
+        if (revBtn) {
+          const m = state.mistakes.find(x => x.id === revBtn.getAttribute('data-review-mistake'));
+          if (m) {
+            const intervals = (state.srMode || 'crunch') === 'crunch' ? [1, 1] : [1, 3, 7, 14];
+            const step = Number(m.reviewStep) || 0;
+            if (step >= intervals.length) {
+              m.cleared = true;
+              showToast('Mistake locked in memory · Cleared!');
+            } else {
+              m.reviewStep = step + 1;
+              m.nextReviewDate = addDaysIso(getTodayISO(), intervals[step]);
+              showToast(`Reviewed ✓ · Next check in ${intervals[step]}d (${m.nextReviewDate})`);
+            }
+            saveState();
+            renderAcademics();
+            renderCommand();
+          }
+          return;
+        }
         const btn = e.target.closest('[data-toggle-mistake]');
         if (!btn) return;
         const m = state.mistakes.find(x => x.id === btn.getAttribute('data-toggle-mistake'));
@@ -2223,6 +2771,7 @@
               clearInterval(restInterval);
               restInterval = null;
               restBtn.textContent = 'Rest · Done!';
+              triggerAlert('90s Rest Complete', 'Time for your next set — stay locked in.', 'timer');
               showToast('Rest complete — next set!');
               setTimeout(() => { if (!restInterval) restBtn.textContent = 'Rest · 90s'; }, 3000);
               return;
@@ -2263,9 +2812,17 @@
         let vol = 0, setsDone = 0;
         state.activeWorkout.exercises.forEach(ex => ex.sets.forEach(s => { if (s.done) { setsDone++; vol += (Number(s.kg) || 0) * (Number(s.reps) || 0); } }));
         if (setsDone === 0) { showToast('Check off at least 1 completed set'); return; }
+        const loggedExercises = state.activeWorkout.exercises
+          .map(ex => ({
+            name: ex.name,
+            sets: ex.sets.filter(s => s.done).map(s => ({ kg: Number(s.kg) || 0, reps: Number(s.reps) || 0 }))
+          }))
+          .filter(ex => ex.sets.length > 0);
         state.athleticism.sessions.unshift({
           date: state.todayPulse.date,
-          note: `${state.activeWorkout.title || 'Workout'} · ${setsDone} sets · ${Math.round(vol)} kg vol`
+          title: state.activeWorkout.title || 'Workout',
+          note: `${state.activeWorkout.title || 'Workout'} · ${setsDone} sets · ${Math.round(vol)} kg vol`,
+          exercises: loggedExercises
         });
         state.activeWorkout.exercises.forEach(ex => ex.sets.forEach(s => { s.done = false; }));
         const moveBlk = state.todayBlocks.find(b => b.anchorType === 'workout' || b.id === 'a_move' || b.pillar === 'Athleticism' || b.pillar === 'Gym & Body');
@@ -2293,7 +2850,7 @@
 
       document.getElementById('saveMeasurementsBtn').addEventListener('click', () => {
         const date = document.getElementById('measDate').value || getTodayISO();
-        const last = state.measurements[state.measurements.length - 1] || { waist: 38, chest: 37, shoulders: 16, arms: 12.5, neck: 17, height: 162 };
+        const last = state.measurements[state.measurements.length - 1] || { waist: 38, chest: 37, shoulders: 16, arms: 12.5, neck: 13, height: 162 };
         const hVal = Number(document.getElementById('measHeight').value) || last.height || 162;
         const entry = {
           date,
@@ -2386,8 +2943,592 @@
         else if (tabId === 'telemetry') renderTelemetry();
       }
 
+            // ===== V9: OUTPUT-FIRST SPRINT COUNT, MARKS-LEAKED, GROWTH GUARDRAIL, ACHIEVEMENTS, VOICE LOG =====
+      function renderFocusSprintBadge() {
+        const b = document.getElementById('focusSprintCountBadge');
+        if (!b) return;
+        const todayIso = getTodayISO();
+        const cnt = (state.focusLog || []).filter(x => x.date === todayIso).length;
+        b.textContent = `${cnt} sprint${cnt === 1 ? '' : 's'} today`;
+      }
+
+      function renderMarksLeaked() {
+        const grid = document.getElementById('marksLeakedGrid');
+        const topBadge = document.getElementById('topMarkLeakBadge');
+        if (!grid) return;
+        const all = state.mistakes || [];
+        if (!all.length) {
+          grid.innerHTML = `<div class="col-span-full text-[12px] text-[#636366]">Log any mistake below to see your exact root-cause breakdown.</div>`;
+          if (topBadge) topBadge.textContent = 'Top Leak: None logged';
+          return;
+        }
+        const buckets = {};
+        all.forEach(m => {
+          const k = (m.type || 'Concept Gap').trim();
+          buckets[k] = (buckets[k] || 0) + 1;
+        });
+        const sorted = Object.entries(buckets).sort((a, b) => b[1] - a[1]);
+        if (topBadge) topBadge.textContent = `Top Leak: ${sorted[0][0]} (${Math.round((sorted[0][1] / all.length) * 100)}%)`;
+        grid.innerHTML = sorted.slice(0, 4).map(([cause, count]) => {
+          const pct = Math.round((count / all.length) * 100);
+          return `
+            <div class="apple-inset p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[12px] font-semibold text-white truncate">${cause}</span>
+                <span class="text-[12px] font-bold sf-num text-[#FF375F]">${count}×</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+                <div class="h-full bg-[#FF375F] rounded-full" style="width:${pct}%"></div>
+              </div>
+              <div class="text-[10px] text-[#8E8E93] sf-num">${pct}% of logged errors</div>
+            </div>`;
+        }).join('');
+      }
+
+      function renderGrowthGuardrail() {
+        const card = document.getElementById('growthGuardrailCard');
+        const title = document.getElementById('guardrailTitle');
+        const sub = document.getElementById('guardrailSub');
+        const badge = document.getElementById('guardrailMetricBadge');
+        const iconWrap = document.getElementById('guardrailIconWrap');
+        if (!card || !title || !sub || !badge) return;
+
+        const hist = (state.pulseHistory || []).slice(-3);
+        const sleepVals = hist.map(h => Number(h.sleep)).filter(v => v > 0);
+        if (state.todayPulse && Number(state.todayPulse.sleep) > 0 && !hist.some(h => h.date === state.todayPulse.date)) {
+          sleepVals.push(Number(state.todayPulse.sleep));
+        }
+        const avgSleep = sleepVals.length ? Number((sleepVals.reduce((a, b) => a + b, 0) / sleepVals.length).toFixed(1)) : null;
+
+        const wVals = (state.pulseHistory || []).slice(-7).map(h => Number(h.weight)).filter(v => v > 0);
+        const wkDrop = wVals.length >= 2 ? Number((wVals[0] - wVals[wVals.length - 1]).toFixed(2)) : 0;
+
+        let warnMsg = '';
+        if (avgSleep !== null && avgSleep < 7.5) {
+          warnMsg = `3-day sleep avg is ${avgSleep}h (< 7.5h). Protect your 10:30 PM lock tonight for height growth & sprint recovery.`;
+        } else if (wkDrop > 0.65) {
+          warnMsg = `Weight dropped ${wkDrop} kg in 7d (> 0.6 kg ceiling). Keep calories at 1,800–1,950 kcal & 100g+ protein to protect lean mass.`;
+        }
+
+        badge.textContent = avgSleep !== null ? `3d Sleep: ${avgSleep}h` : '3d Sleep: 7.5h+ target';
+        if (warnMsg) {
+          card.className = 'apple-card p-5 flex flex-wrap items-center justify-between gap-3 border border-[#FF9F0A]/40 bg-[#FF9F0A]/[0.06]';
+          if (iconWrap) iconWrap.className = 'w-9 h-9 rounded-2xl bg-[#FF9F0A]/20 text-[#FF9F0A] flex items-center justify-center shrink-0';
+          title.textContent = 'Growth & Recovery Guardrail Triggered';
+          sub.textContent = warnMsg;
+          badge.className = 'px-3 py-1 rounded-full bg-[#FF9F0A]/20 text-[#FF9F0A] text-[11px] font-semibold sf-num shrink-0';
+        } else {
+          card.className = 'apple-card p-5 flex flex-wrap items-center justify-between gap-3 border border-[#30D158]/25';
+          if (iconWrap) iconWrap.className = 'w-9 h-9 rounded-2xl bg-[#30D158]/15 text-[#30D158] flex items-center justify-center shrink-0';
+          title.textContent = 'Growth & Recovery Optimal';
+          sub.textContent = '1,800–1,950 kcal active ceiling · 100g+ protein · 8.5–9h sleep protecting open growth plates.';
+          badge.className = 'px-3 py-1 rounded-full bg-[#30D158]/15 text-[#30D158] text-[11px] font-semibold sf-num shrink-0';
+        }
+      }
+
+      function renderAchievementsTimeline() {
+        const grid = document.getElementById('achievementsTimelineGrid');
+        const badge = document.getElementById('achievementsUnlockedBadge');
+        if (!grid) return;
+        const d0 = new Date('2026-12-09T00:00:00');
+        const days = Math.max(1, Math.floor((Date.now() - d0.getTime()) / 86400000) + 1);
+        const curW = Number(state.todayPulse && state.todayPulse.weight) || 67.7;
+        const lastM = (state.measurements && state.measurements.length) ? state.measurements[state.measurements.length - 1] : { waist: 38, neck: 13, height: 162 };
+        const curBF = calcUSNavyBF(Number(lastM.waist) || 38, Number(lastM.neck) || 13, Number(lastM.height) || 162) || 30.6;
+        const dW = Number((curW - 67.7).toFixed(1));
+        const dWaist = Number(((Number(lastM.waist) || 38) - 38).toFixed(1));
+        const sessionsCount = (state.athleticism && Array.isArray(state.athleticism.sessions)) ? state.athleticism.sessions.length : 0;
+        const mm = state.manualMilestones || { day1: true };
+
+        const gates = [
+          {
+            title: 'Day 1 · Official Baseline',
+            date: 'Dec 9, 2026',
+            done: true,
+            stat: '67.7 kg · 38.0 in · 30.6% BF',
+            sub: 'Baseline photo vaulted in Drive · 162.0 cm'
+          },
+          {
+            title: 'Day 30 · First Proof Gate',
+            date: 'Jan 8, 2027',
+            done: !!(mm.day30 || days >= 30),
+            stat: `Now: ${dW <= 0 ? dW : '+' + dW} kg · ${dWaist <= 0 ? dWaist : '+' + dWaist} in waist`,
+            sub: `Day ${Math.min(days, 30)}/30 · Side-by-side photo check`
+          },
+          {
+            title: 'Day 60 · Pre-Boards Locked',
+            date: 'Feb 7, 2027',
+            done: !!(mm.day60 || days >= 60),
+            stat: `${sessionsCount} workouts · Pull-ups: ${(state.athleticism && state.athleticism.pullups) || 0}`,
+            sub: `Est. BF: ${curBF}% · 100m PR: ${(state.athleticism && state.athleticism.sprint100) || '--'}s`
+          },
+          {
+            title: 'CBSE Boards Summit',
+            date: 'Feb 17, 2027',
+            done: !!(mm.boards),
+            stat: 'Target 490–500 / 500',
+            sub: '2-Pillar Execution Proof Gate'
+          }
+        ];
+        const unlocked = gates.filter(g => g.done).length;
+        if (badge) badge.textContent = `${unlocked} / ${gates.length} Proof Gates`;
+        grid.innerHTML = gates.map(g => `
+          <div class="apple-inset p-4 space-y-1.5 border ${g.done ? 'border-[#30D158]/35 bg-[#30D158]/[0.05]' : 'border-white/[0.06]'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] uppercase tracking-wider sf-num ${g.done ? 'text-[#30D158]' : 'text-[#8E8E93]'}">${g.date}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${g.done ? 'bg-[#30D158]/20 text-[#30D158]' : 'bg-white/[0.06] text-[#8E8E93]'}">${g.done ? 'Unlocked ✓' : 'In Progress'}</span>
+            </div>
+            <div class="text-[14px] font-semibold text-white">${g.title}</div>
+            <div class="text-[12px] font-semibold sf-num text-[#64D2FF]">${g.stat}</div>
+            <div class="text-[11px] text-[#8E8E93]">${g.sub}</div>
+          </div>`).join('');
+      }
+
+      // 3-Second Voice-to-APEX Logger
+      (function initVoiceLogger() {
+        const btn = document.getElementById('voiceLogBtn');
+        if (!btn) return;
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        btn.addEventListener('click', () => {
+          if (!SR) {
+            showToast('Voice logging works in Android Chrome');
+            return;
+          }
+          const rec = new SR();
+          rec.lang = 'en-IN';
+          rec.interimResults = false;
+          rec.maxAlternatives = 1;
+          btn.classList.add('bg-[#FF375F]/25', 'text-[#FF375F]', 'animate-pulse');
+          showToast('Listening... say e.g. "Weight 67.4, 3 liters water"');
+          rec.onresult = (ev) => {
+            const txt = (ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript || '').trim();
+            const low = txt.toLowerCase();
+            const updates = [];
+
+            const wMatch = low.match(/weight\s+(\d+(?:\.\d+)?)/);
+            if (wMatch) { state.todayPulse.weight = Number(wMatch[1]); updates.push(`Weight ${wMatch[1]} kg`); }
+
+            const slpMatch = low.match(/sleep\s+(\d+(?:\.\d+)?)/);
+            if (slpMatch) { state.todayPulse.sleep = Number(slpMatch[1]); updates.push(`Sleep ${slpMatch[1]}h`); }
+
+            const watMatch = low.match(/(\d+(?:\.\d+)?)\s*(?:l|liter|liters|litre|litres)\s*water|water\s+(\d+(?:\.\d+)?)/);
+            if (watMatch) {
+              const v = Number(watMatch[1] || watMatch[2]);
+              state.todayPulse.waterL = v;
+              updates.push(`Water ${v}L`);
+            } else if (low.includes('add water')) {
+              state.todayPulse.waterL = Number(((Number(state.todayPulse.waterL) || 0) + 0.5).toFixed(1));
+              updates.push(`Water +0.5L`);
+            }
+
+            const stMatch = low.match(/(\d+)\s*steps|steps\s+(\d+)/);
+            if (stMatch) {
+              const sv = Number(stMatch[1] || stMatch[2]);
+              state.todayPulse.steps = sv;
+              updates.push(`Steps ${sv}`);
+            }
+
+            if (low.includes('sunlight') || low.includes('morning sun')) {
+              state.todayPulse.sunlight = true;
+              updates.push('AM Light ✓');
+            }
+
+            if (low.includes('finished workout') || low.includes('workout done')) {
+              const mb = (state.todayBlocks || []).find(b => b.anchorType === 'workout' || b.pillar === 'Athleticism');
+              if (mb) mb.done = true;
+              updates.push('Workout ✓');
+            }
+
+            const todoMatch = txt.match(/^(?:add\s+to\s*-?do|add\s+task|add)\s+(.+)$/i);
+            if (todoMatch && !updates.length) {
+              state.todayBlocks.push({ id: 'b_' + Date.now(), title: todoMatch[1].trim(), pillar: 'Academics', priority: 'normal', done: false });
+              updates.push(`Added: ${todoMatch[1].trim()}`);
+            }
+
+            if (updates.length) {
+              if (isHapticsOn() && navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+              saveState();
+              renderCurrentTab();
+              showToast('Voice logged: ' + updates.join(' · '));
+            } else {
+              showToast(`Heard "${txt}" — try "Weight 67.4" or "Add [task]"`);
+            }
+          };
+          rec.onerror = () => showToast('Mic canceled or permission denied');
+          rec.onend = () => btn.classList.remove('bg-[#FF375F]/25', 'text-[#FF375F]', 'animate-pulse');
+          try { rec.start(); } catch (e) { btn.classList.remove('bg-[#FF375F]/25', 'text-[#FF375F]', 'animate-pulse'); }
+        });
+      })();
+
+      // ===== V8: MORNING SUNLIGHT & 1-TAP DISTRACTION AUTOPSY =====
+      function renderDistractionAutopsy() {
+        const badge = document.getElementById('topLeakBadge');
+        const line = document.getElementById('leakBreakdownLine');
+        if (!badge || !line) return;
+        const cutoff = Date.now() - 7 * 86400000;
+        const recent = (state.distractions || []).filter(d => (d.ts || 0) >= cutoff);
+        if (!recent.length) {
+          badge.textContent = 'Top leak (7d): None';
+          line.textContent = 'No distractions logged in the last 7 days.';
+          return;
+        }
+        const counts = {};
+        recent.forEach(d => { counts[d.reason] = (counts[d.reason] || 0) + 1; });
+        const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        badge.textContent = `Top leak (7d): ${sorted[0][0]} · ${sorted[0][1]}×`;
+        line.textContent = sorted.map(([k, v]) => `${k}: ${v}×`).join(' · ') + ` (${recent.length} total)`;
+      }
+
+      const sunBtn = document.getElementById('toggleSunBtn');
+      if (sunBtn) {
+        sunBtn.addEventListener('click', () => {
+          state.todayPulse.sunlight = !state.todayPulse.sunlight;
+          if (isHapticsOn() && navigator.vibrate) try { navigator.vibrate(20); } catch (e) {}
+          saveState();
+          renderCommand();
+          showToast(state.todayPulse.sunlight ? 'Morning light locked ✓' : 'Morning light unchecked');
+        });
+      }
+
+      const leakCard = document.getElementById('distractionAutopsyCard');
+      if (leakCard) {
+        leakCard.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-leak]');
+          if (btn) {
+            const reason = btn.getAttribute('data-leak');
+            if (!Array.isArray(state.distractions)) state.distractions = [];
+            state.distractions.unshift({ date: getTodayISO(), ts: Date.now(), reason });
+            if (state.distractions.length > 100) state.distractions.length = 100;
+            if (isHapticsOn() && navigator.vibrate) try { navigator.vibrate(25); } catch (err) {}
+            saveState();
+            renderDistractionAutopsy();
+            showToast(`Logged focus leak: ${reason}`);
+            return;
+          }
+          if (e.target.closest('#undoLeakBtn')) {
+            if (Array.isArray(state.distractions) && state.distractions.length) {
+              const removed = state.distractions.shift();
+              saveState();
+              renderDistractionAutopsy();
+              showToast(`Removed last leak (${removed.reason})`);
+            }
+          }
+        });
+      }
+
+      // ===== V7: LIVE EXAM READINESS % =====
+      function renderExamReadiness() {
+        const grid = document.getElementById('examReadinessGrid');
+        const badge = document.getElementById('overallReadinessBadge');
+        if (!grid) return;
+        const subMap = [
+          { key: 'Social Science', alt: 'SST', label: 'Social Science' },
+          { key: 'Science', alt: 'Science', label: 'Science' },
+          { key: 'Maths', alt: 'Maths', label: 'Maths (Std)' },
+          { key: 'English', alt: 'English', label: 'English' },
+          { key: 'Tamil', alt: 'Tamil', label: 'Tamil' }
+        ];
+        let totalPct = 0;
+        const cards = subMap.map(s => {
+          const chaps = (state.chapters && (state.chapters[s.key] || state.chapters[s.alt])) || [];
+          const chapAvg = chaps.length
+            ? chaps.reduce((acc, c) => acc + (Math.min(6, Math.max(0, Number(c.stage) || 0)) / 6), 0) / chaps.length
+            : 0;
+          const pendingMistakes = (state.mistakes || []).filter(m => {
+            if (m.cleared) return false;
+            const ms = (m.subject || '').toLowerCase();
+            return ms.includes(s.key.toLowerCase()) || ms.includes(s.alt.toLowerCase());
+          }).length;
+          const mistakeScore = Math.max(0, 1 - pendingMistakes * 0.15);
+          const readiness = Math.round(chapAvg * 75 + mistakeScore * 25);
+          totalPct += readiness;
+          const barColor = readiness >= 80 ? 'bg-[#30D158]' : readiness >= 50 ? 'bg-[#0A84FF]' : 'bg-[#FF9F0A]';
+          const textColor = readiness >= 80 ? 'text-[#30D158]' : readiness >= 50 ? 'text-[#64D2FF]' : 'text-[#FF9F0A]';
+          return `
+            <div class="apple-inset p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[12px] font-semibold text-white truncate">${s.label}</span>
+                <span class="text-[13px] font-bold sf-num ${textColor}">${readiness}%</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all" style="width:${readiness}%"></div>
+              </div>
+              <div class="text-[10px] text-[#8E8E93] sf-num">${chaps.filter(c => c.stage >= 6).length}/${chaps.length} mastered · ${pendingMistakes} mistakes</div>
+            </div>`;
+        });
+        grid.innerHTML = cards.join('');
+        if (badge) badge.textContent = `${Math.round(totalPct / subMap.length)}% Ready`;
+      }
+
+      // ===== V7: DAY 1 BASELINE VS. LATEST BODY DELTA CARD =====
+      function calcUSNavyBF(waistIn, neckIn, heightCm) {
+        if (!waistIn || !neckIn || !heightCm || waistIn <= neckIn) return null;
+        const heightIn = heightCm / 2.54;
+        const bf = 86.010 * Math.log10(waistIn - neckIn) - 70.041 * Math.log10(heightIn) + 36.76;
+        return Number(bf.toFixed(1));
+      }
+
+      function renderBodyDelta() {
+        const grid = document.getElementById('bodyDeltaGrid');
+        const daysBadge = document.getElementById('bodyDeltaDaysBadge');
+        if (!grid) return;
+        const BASE = { date: '2026-12-09', weight: 67.7, waist: 38.0, neck: 13.0, height: 162.0, bf: 30.6 };
+        const curWeight = Number(state.todayPulse && state.todayPulse.weight) || BASE.weight;
+        const lastM = (state.measurements && state.measurements.length) ? state.measurements[state.measurements.length - 1] : {};
+        const curWaist = Number(lastM.waist) || BASE.waist;
+        const curNeck = Number(lastM.neck) || BASE.neck;
+        const curHeight = Number(lastM.height) || BASE.height;
+        const curBF = calcUSNavyBF(curWaist, curNeck, curHeight) || BASE.bf;
+
+        const dWeight = Number((curWeight - BASE.weight).toFixed(1));
+        const dWaist = Number((curWaist - BASE.waist).toFixed(1));
+        const dBF = Number((curBF - BASE.bf).toFixed(1));
+        const dHeight = Number((curHeight - BASE.height).toFixed(1));
+
+        const fmtDelta = (val, unit, lowerBetter) => {
+          if (val === 0) return { txt: `0${unit} (Baseline)`, cls: 'text-[#8E8E93]' };
+          const sign = val > 0 ? '+' : '';
+          const good = lowerBetter ? val < 0 : val > 0;
+          return { txt: `${sign}${val}${unit}`, cls: good ? 'text-[#30D158]' : 'text-[#FF9F0A]' };
+        };
+
+        const items = [
+          { label: 'Weight', val: `${curWeight.toFixed(1)} kg`, d: fmtDelta(dWeight, ' kg', true) },
+          { label: 'Waist (Navel)', val: `${curWaist.toFixed(1)} in`, d: fmtDelta(dWaist, ' in', true) },
+          { label: 'Est. Body Fat', val: `${curBF.toFixed(1)}%`, d: fmtDelta(dBF, '%', true) },
+          { label: 'Height', val: `${curHeight.toFixed(1)} cm`, d: fmtDelta(dHeight, ' cm', false) }
+        ];
+        grid.innerHTML = items.map(it => `
+          <div class="apple-inset p-3.5">
+            <div class="text-[11px] text-[#8E8E93]">${it.label}</div>
+            <div class="text-xl font-bold sf-num text-white mt-0.5">${it.val}</div>
+            <div class="text-[11px] font-semibold sf-num mt-1 ${it.d.cls}">${it.d.txt}</div>
+          </div>`).join('');
+
+        if (daysBadge) {
+          const d0 = new Date(BASE.date + 'T00:00:00');
+          const diffDays = Math.max(1, Math.floor((Date.now() - d0.getTime()) / 86400000) + 1);
+          const nextCp = diffDays < 30 ? `Day 30 (Jan 8)` : diffDays < 60 ? `Day 60 (Feb 7)` : `Day 90 (Mar 9)`;
+          daysBadge.textContent = `Day ${diffDays} · Next Photo Check: ${nextCp}`;
+        }
+      }
+
+      // ===== V7: HAPTICS, CUSTOM CHIME SOUND & PHONE NOTIFICATIONS =====
+      const HAPTICS_KEY = 'apex_haptics_enabled';
+      const CHIME_KEY = 'apex_custom_chime_data';
+      const CHIME_NAME_KEY = 'apex_custom_chime_name';
+
+      function isHapticsOn() {
+        return localStorage.getItem(HAPTICS_KEY) !== '0';
+      }
+
+      const TIMER_AUDIO_URL = './vendor/timer-marimba.mp3';
+      const NOTIF_AUDIO_URL = './vendor/notif-bell.mp3';
+
+      function playChimeSound(kind) {
+        try {
+          const customData = localStorage.getItem(CHIME_KEY);
+          if (customData) {
+            const audio = new Audio(customData);
+            audio.volume = 0.9;
+            audio.play().catch(() => {});
+            return;
+          }
+          const src = kind === 'timer' ? TIMER_AUDIO_URL : NOTIF_AUDIO_URL;
+          const a = new Audio(src);
+          a.volume = 0.92;
+          a.play().catch(() => {});
+          return;
+          // Built-in offline soft Apple-style harmonic bell via Web Audio API
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          const now = ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.08);
+            gain.gain.setValueAtTime(0.0001, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.14 / (i + 1), now + i * 0.08 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.75);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.08);
+            osc.stop(now + i * 0.08 + 0.8);
+          });
+        } catch (e) {}
+      }
+
+      function triggerAlert(title, body, kind) {
+        if (isHapticsOn() && navigator.vibrate) {
+          try { navigator.vibrate([120, 70, 140]); } catch (e) {}
+        }
+        playChimeSound(kind || 'notif');
+        if ('Notification' in window && Notification.permission === 'granted') {
+          if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+            navigator.serviceWorker.ready.then(reg => {
+              reg.showNotification(title, {
+                body: body || '',
+                icon: './icon-192.png',
+                badge: './icon-192.png',
+                vibrate: [120, 70, 140],
+                tag: 'apex-os-alert'
+              });
+            }).catch(() => {
+              try { new Notification(title, { body: body || '', icon: './icon-192.png' }); } catch (e) {}
+            });
+          } else {
+            try { new Notification(title, { body: body || '', icon: './icon-192.png' }); } catch (e) {}
+          }
+        }
+      }
+
+      // Subtle haptic tap when ticking any To-Do checkbox
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-toggle-block]') && isHapticsOn() && navigator.vibrate) {
+          try { navigator.vibrate(18); } catch (err) {}
+        }
+      });
+
+      // Scheduled in-app reminders while active (8:30 PM To-Do check, 10:00 PM wind-down, 10:30 PM sleep lock)
+      const __firedAlerts = {};
+      function checkScheduledPhoneAlerts() {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        const now = new Date();
+        const hh = now.getHours();
+        const mm = now.getMinutes();
+        const dayKey = getTodayISO();
+        if (hh === 20 && mm === 30 && !__firedAlerts[dayKey + '_2030']) {
+          const left = (state.todayBlocks || []).filter(b => !b.done).length;
+          if (left > 0) {
+            __firedAlerts[dayKey + '_2030'] = true;
+            triggerAlert('APEX OS · Evening Check-In', `${left} task(s) left before 10:30 PM Sleep Lock.`);
+          }
+        }
+        if (hh === 22 && mm === 0 && !__firedAlerts[dayKey + '_2200']) {
+          __firedAlerts[dayKey + '_2200'] = true;
+          triggerAlert('APEX OS · 10:00 PM Wind-Down', 'Wrap up study, log your day, and dim screens for growth sleep.');
+        }
+        if (hh === 22 && mm === 30 && !__firedAlerts[dayKey + '_2230']) {
+          __firedAlerts[dayKey + '_2230'] = true;
+          triggerAlert('APEX OS · 10:30 PM Sleep Lock', 'Lights out — protect your 8.5–9h recovery window.');
+        }
+      }
+      setInterval(checkScheduledPhoneAlerts, 30000);
+
+      // Wire Alerts & Sound Modal
+      (function initAlertsModal() {
+        const modal = document.getElementById('alertsModal');
+        const openBtn = document.getElementById('openAlertsModalBtn');
+        const closeBtn = document.getElementById('closeAlertsModalBtn');
+        const notifBtn = document.getElementById('enableNotifBtn');
+        const notifLbl = document.getElementById('notifPermStatus');
+        const hapBtn = document.getElementById('toggleHapticsBtn');
+        const testBtn = document.getElementById('testChimeBtn');
+        const fileInp = document.getElementById('customChimeInput');
+        const resetBtn = document.getElementById('resetChimeBtn');
+        const chimeLbl = document.getElementById('chimeSourceLabel');
+
+        function refreshAlertsUI() {
+          if (notifBtn && notifLbl) {
+            if (!('Notification' in window)) {
+              notifBtn.textContent = 'Unsupported';
+              notifBtn.disabled = true;
+            } else if (Notification.permission === 'granted') {
+              notifBtn.textContent = 'Enabled ✓';
+              notifBtn.className = 'px-3.5 py-1.5 rounded-full bg-[#30D158]/20 text-[#30D158] text-[12px] font-semibold shrink-0';
+              notifLbl.textContent = 'Active for Focus, Rest, 8:30 PM & 10:00 PM alerts';
+            } else if (Notification.permission === 'denied') {
+              notifBtn.textContent = 'Blocked';
+              notifLbl.textContent = 'Enable notifications for APEX OS in Android Chrome Settings';
+            } else {
+              notifBtn.textContent = 'Enable';
+            }
+          }
+          if (hapBtn) hapBtn.classList.toggle('active', isHapticsOn());
+          if (chimeLbl) {
+            const cname = localStorage.getItem(CHIME_NAME_KEY);
+            chimeLbl.textContent = cname ? `Custom: ${cname}` : 'Timer: Marimba Triad · Notif: Two-Tone Bell (Offline)';
+          }
+        }
+
+        if (openBtn && modal) {
+          openBtn.addEventListener('click', () => { refreshAlertsUI(); modal.classList.remove('hidden'); });
+        }
+        if (closeBtn && modal) {
+          closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+          modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+        }
+        if (notifBtn) {
+          notifBtn.addEventListener('click', async () => {
+            if (!('Notification' in window)) return;
+            const perm = await Notification.requestPermission();
+            refreshAlertsUI();
+            if (perm === 'granted') {
+              triggerAlert('APEX OS Notifications Active', 'Timers and daily sleep-lock alerts are now live.');
+            }
+          });
+        }
+        if (hapBtn) {
+          hapBtn.addEventListener('click', () => {
+            const next = !isHapticsOn();
+            localStorage.setItem(HAPTICS_KEY, next ? '1' : '0');
+            refreshAlertsUI();
+            if (next && navigator.vibrate) navigator.vibrate(40);
+          });
+        }
+        if (testBtn) {
+          testBtn.addEventListener('click', () => {
+            triggerAlert('APEX OS Test Alert', 'Minimalist Marimba + Two-Tone Bell active.', 'timer');
+            showToast('Played test chime & vibration');
+          });
+        }
+        if (fileInp) {
+          fileInp.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (file.size > 1500000) {
+              showToast('Please pick a chime under 1.5 MB');
+              return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+              try {
+                localStorage.setItem(CHIME_KEY, reader.result);
+                localStorage.setItem(CHIME_NAME_KEY, file.name);
+                refreshAlertsUI();
+                playChimeSound();
+                showToast(`Custom chime saved: ${file.name}`);
+              } catch (err) {
+                showToast('Audio file too large for offline storage');
+              }
+            };
+            reader.readAsDataURL(file);
+          });
+        }
+        if (resetBtn) {
+          resetBtn.addEventListener('click', () => {
+            localStorage.removeItem(CHIME_KEY);
+            localStorage.removeItem(CHIME_NAME_KEY);
+            refreshAlertsUI();
+            playChimeSound();
+            showToast('Reset to built-in chime');
+          });
+        }
+      })();
+
+      // ===== V7: 2-WAY CONFLICT-SAFE SYNC & OFFLINE AUTO-FLUSH =====
       async function silentPullFromJarvis() {
         if (!SHEET_SYNC_URL) return;
+        if (!navigator.onLine) {
+          updateSyncBadge('offline', 'Offline');
+          return;
+        }
+        // Flush pending local phone edits first so Sheet never overwrites fresher phone changes
+        if (localStorage.getItem(PENDING_PUSH_KEY) === '1') {
+          await pushStateToJarvis();
+        }
         try {
           const sep = SHEET_SYNC_URL.includes('?') ? '&' : '?';
           const res = await fetch(SHEET_SYNC_URL + sep + 't=' + Date.now(), { redirect: 'follow' });
@@ -2395,14 +3536,29 @@
           const text = await res.text();
           const data = JSON.parse(text);
           if (data && typeof data === 'object' && Object.keys(data).length) {
-            state = mergeState(state, data, true);
-            saveState();
-            renderCurrentTab();
+            const localTs = state.updatedAt ? Date.parse(state.updatedAt) : 0;
+            const remoteTs = data.updatedAt ? Date.parse(data.updatedAt) : 0;
+            if (!localTs || (remoteTs && remoteTs >= localTs)) {
+              state = mergeState(state, data, true);
+              saveState(true);
+              renderCurrentTab();
+            }
+            updateSyncBadge('synced', 'Synced');
           }
         } catch (e) {
-          // Silent offline fallback to localStorage
+          updateSyncBadge('offline', navigator.onLine ? 'Local Only' : 'Offline');
         }
       }
+
+      window.addEventListener('online', () => {
+        updateSyncBadge('syncing', 'Reconnected');
+        silentPullFromJarvis();
+      });
+      window.addEventListener('offline', () => {
+        updateSyncBadge('offline', 'Offline');
+      });
+
+      if (!navigator.onLine) updateSyncBadge('offline', 'Offline');
       silentPullFromJarvis();
       if (SHEET_SYNC_URL) {
         setInterval(silentPullFromJarvis, 60000);
