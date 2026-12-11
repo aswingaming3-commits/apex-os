@@ -1,21 +1,16 @@
-const CACHE_NAME = 'apex-os-v10';
+const CACHE_NAME = 'apex-os-v12';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png',
-  './vendor/tailwind.js',
-  './vendor/chart.umd.min.js',
-  './vendor/lucide.min.js',
-  './vendor/timer-marimba.mp3',
-  './vendor/notif-bell.mp3'
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) => cache.addAll(PRECACHE_URLS).catch(() => {}))
       .then(() => self.skipWaiting())
   );
 });
@@ -33,21 +28,10 @@ self.addEventListener('fetch', (e) => {
   if (url.includes('script.google.com') || url.includes('googleusercontent.com')) {
     return;
   }
-  // Cache-first for local vendor libraries & icons (instant 0ms offline boot)
-  if (url.includes('/vendor/') || url.includes('icon-192.png') || url.includes('icon-512.png')) {
-    e.respondWith(
-      caches.match(e.request).then((cached) => cached || fetch(e.request).then((resp) => {
-        const clone = resp.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
-        return resp;
-      }))
-    );
-    return;
-  }
-  // Network-first with full offline cache fallback for HTML & manifest
+  if (e.request.method !== 'GET') return;
   e.respondWith(
     fetch(e.request).then((resp) => {
-      if (e.request.method === 'GET' && resp && resp.status === 200) {
+      if (resp && (resp.status === 200 || resp.type === 'opaque')) {
         const clone = resp.clone();
         caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
       }
