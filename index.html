@@ -11,7 +11,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -34,7 +34,9 @@
       background-attachment: fixed;
     }
 
-    .font-dot { font-family: 'Silkscreen', 'JetBrains Mono', monospace; letter-spacing: -0.04em; }
+    .font-dot { font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
 
     /* Spacious Frosted Obsidian Cards */
@@ -244,7 +246,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'apex_life_os_clean_v1';
+      const STORAGE_KEY = 'apex_life_os_clean_v24';
       const SHEET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxtIt6IfG6TsD1LpyJzUAUecfhtltR2HZw4LnVnilCrhuJi8BJHJFIJYMGwL-7eOrYa/exec';
 
       const NAV_ITEMS = [
@@ -264,10 +266,7 @@
 
       // Generate realistic 84-day (12-week) consistency heatmap seeded cleanly
       function makeDefaultHeatmap() {
-        const arr = Array(84).fill(0);
-        // Real Day 1 (Dec 9) through Tue Dec 15 (7 days)
-        for (let i = 77; i < 84; i++) arr[i] = i === 83 ? 3 : 4;
-        return arr;
+        return Array(84).fill(0);
       }
 
       const DEFAULT_STATE = {
@@ -279,13 +278,13 @@
         selectedGymDay: 1,
         selectedWheelSector: 'Maths 041',
         flipExamIdx: 0,
-        streakDays: 6,
-        flameLitToday: true,
-        pullupRepsToday: 18,
-        morningSun: true,
+        streakDays: 0,
+        flameLitToday: false,
+        pushupRepsToday: 0,
+        morningSun: false,
         sessionRpe: 8,
-        deepBlocksToday: 2,
-        vials: { whey: true, creatine: true },
+        deepBlocksToday: 0,
+        vials: { whey: false, creatine: false },
         baselineBody: { date: 'Dec 9', heightCm: 162.0, weight: 67.7, waist: 38.0, chest: 37.0, shoulder: 16.0, biceps: 12.5, neck: 13.0 },
         body: { heightCm: 162.0, weight: 67.7, waist: 38.0, chest: 37.0, shoulder: 16.0, biceps: 12.5, neck: 13.0 },
         weightHistory: [
@@ -293,23 +292,25 @@
           { date: 'Dec 15', kg: 67.7 }
         ],
         prs: [
-          { id: 'pr_pu', name: 'Max Pull-Ups', val: 'Log PR' },
-          { id: 'pr_60', name: '60m Sprint', val: 'Log PR' },
-          { id: 'pr_100', name: '100m Sprint', val: 'Log PR' },
-          { id: 'pr_push', name: 'Decline Push-Ups', val: 'Log PR' }
+          { id: 'pr_incline', name: 'TV Incline Push-Ups', val: '14 reps' },
+          { id: 'pr_rows', name: 'Inverted Rows', val: '13 reps' },
+          { id: 'pr_hang', name: 'Dead Hang', val: '45 sec' },
+          { id: 'pr_60', name: '60m Sprint', val: '8.02 s' },
+          { id: 'pr_lat', name: '4kg Lateral Raises', val: '19 / arm' },
+          { id: 'pr_pu', name: 'Strict Pull-Ups', val: '0 reps' }
         ],
         goals: [
           { id: 'g_boards', title: '500 / 500 Class 10 Boards', target: 'Feb 2027', pct: 74, note: '2× 77+ Maths & 2× 78+ all others before Feb 5' },
           { id: 'g_recomp', title: 'Athletic V-Taper & Lean Cut', target: '61.5 kg · ~15% BF', pct: 32, note: '1,850 kcal · 110g protein · 6-day split' },
-          { id: 'g_pullups', title: '20 Strict Wide Pull-Ups', target: '20 reps', pct: 30, note: 'Currently 6 max reps · +1 rep/week progression' },
-          { id: 'g_sprint', title: 'Sub-12.5s 100m Sprint', target: '12.50 s', pct: 48, note: 'Currently 13.90 s · Neural Sprint A & B' }
+          { id: 'g_pullups', title: 'First 5 Strict Pull-Ups', target: '5 reps', pct: 20, note: 'Chair-assisted + 5s negatives · 45s dead hang' },
+          { id: 'g_sprint', title: 'Sub-7.80s 60m Sprint', target: '7.80 s', pct: 65, note: 'Current PR 8.02s · Neural Sprint A & B' }
         ],
         habits: [
-          { id: 'h_sleep', name: '10:30 PM Screens Off', days: [true, false, false, false, false, false, false] },
-          { id: 'h_sun', name: '10m Morning Sunlight', days: [true, true, false, false, false, false, false] },
-          { id: 'h_recall', name: '45m Cold Voice Recall', days: [true, true, false, false, false, false, false] },
-          { id: 'h_gym', name: '1-Hr Daily Workout', days: [true, false, false, false, false, false, false] },
-          { id: 'h_supp', name: '3.5L Water + 5g Creatine', days: [true, true, false, false, false, false, false] }
+          { id: 'h_sleep', name: '10:30 PM Screens Off', days: [false, false, false, false, false, false, false] },
+          { id: 'h_sun', name: '10m Morning Sunlight', days: [false, false, false, false, false, false, false] },
+          { id: 'h_recall', name: '45m Cold Voice Recall', days: [false, false, false, false, false, false, false] },
+          { id: 'h_gym', name: '1-Hr Daily Workout', days: [false, false, false, false, false, false, false] },
+          { id: 'h_supp', name: '3.5L Water + 5g Creatine', days: [false, false, false, false, false, false, false] }
         ],
         heatmap: makeDefaultHeatmap(),
         todayBlocks: [
@@ -338,72 +339,90 @@
           sleep: 8.5,
           bedtime: '11:00 PM',
           waketime: '7:30 AM',
-          calories: 1620,
-          protein: 86,
-          waterL: 2.0,
-          steps: 6800,
-          energy: 4,
-          focus: 4
+          calories: 0,
+          protein: 0,
+          waterL: 0,
+          steps: 0,
+          energy: 0,
+          focus: 0
         },
         gymSplit: [
           {
-            day: 'Mon', title: 'V-Taper Upper A', tag: 'Hypertrophy 65%', duration: '60m',
+            day: 'Upper A', sub: 'Mon', title: 'V-Taper Upper A', tag: 'Lats · Delts · Chest', duration: '60m',
             exercises: [
-              { name: 'Wide-Grip Pull-Ups', sets: [true, true, true, true], reps: '4 × Max' },
-              { name: '4 kg DB Lateral Raises', sets: [true, true, true, true], reps: '4 × 20' },
-              { name: 'Decline Push-Ups', sets: [true, true, true], reps: '3 × 15' },
-              { name: 'Inverted Towel Rows', sets: [true, true, true], reps: '3 × 14' }
+              { name: 'Scapular Pull-Ups + Dead Hang', sets: [false, false, false], reps: '3 × 8 + 35s hang · 90s rest' },
+              { name: 'Waist-Height Inverted Rows', sets: [false, false, false, false], reps: '4 × 10–13 · 2m rest' },
+              { name: 'TV-Cabinet Incline Push-Ups (3s lower)', sets: [false, false, false, false], reps: '4 × 11–14 · 90s rest' },
+              { name: 'Leaning 4 kg DB Lateral Raises', sets: [false, false, false, false], reps: '4 × 16–20/arm · 60s rest' },
+              { name: 'Seated Floor 4 kg DB Z-Press', sets: [false, false, false], reps: '3 × 12–15/arm · 60s rest' },
+              { name: 'Dead Bugs (lower back flat)', sets: [false, false, false], reps: '3 × 10/side · 45s rest' }
             ]
           },
           {
-            day: 'Tue', title: 'Neural Sprint A (0–30m)', tag: 'Speed 35%', duration: '60m',
+            day: 'Sprint A', sub: 'Tue', title: 'Neural Sprint A (0–30m)', tag: 'Acceleration · Paver Safe', duration: '60m',
             exercises: [
-              { name: '12m Dynamic Ramp + A-Skips', sets: [true], reps: '12 min' },
-              { name: '15m Falling Starts (90s Rest)', sets: [false, false, false, false], reps: '4 × 15m' },
-              { name: '30m Standing Starts (Dry Pavers)', sets: [false, false, false], reps: '3 × 30m' },
-              { name: 'SL Glute Bridges + Towel Ham Curls', sets: [false, false, false], reps: '3 × 12' },
-              { name: 'Tibialis & Calf Raises', sets: [false, false, false], reps: '3 × 20' }
+              { name: '12-Min Ramp Warm-Up + 70/85% Buildups', sets: [false], reps: '12 min · march, swings, A-marches' },
+              { name: '15m Falling-Start Sprints (15m coast)', sets: [false, false, false, false], reps: '4 × 15m · 2–3m full rest' },
+              { name: '30m Standing-Start Accelerations', sets: [false, false, false], reps: '3 × 30m · 3–4m full rest' },
+              { name: 'Single-Leg Glute Bridges', sets: [false, false, false], reps: '3 × 12/leg · 60s rest' },
+              { name: 'Towel Sliding Hamstring Curls', sets: [false, false, false], reps: '3 × 8–10 · 60s rest' },
+              { name: 'Wall Tibialis + Seated Calf Raises', sets: [false, false, false], reps: '3 × 15–20 · 45s rest' }
             ]
           },
           {
-            day: 'Wed', title: 'V-Taper Upper B', tag: 'Hypertrophy 65%', duration: '60m',
+            day: 'Upper B', sub: 'Wed', title: 'V-Taper Upper B', tag: 'Pull-Up Strength · 3D Delts', duration: '60m',
             exercises: [
-              { name: 'Supinated Chin-Ups', sets: [false, false, false, false], reps: '4 × Max' },
-              { name: 'Pike Push-Ups', sets: [false, false, false, false], reps: '4 × 10' },
-              { name: '4 kg DB Rear Delt Flyes', sets: [false, false, false], reps: '3 × 20' },
-              { name: '4 kg DB Hammer Curls', sets: [false, false, false], reps: '3 × 15' }
+              { name: 'Chair-Assisted Pull-Ups (light toe-tap)', sets: [false, false, false, false], reps: '4 × 6–8 · 2m rest' },
+              { name: '5-Second Slow Pull-Up Negatives', sets: [false, false, false], reps: '3 × 3–4 · 2m rest' },
+              { name: 'TV-Cabinet Incline Push-Up Drop Set', sets: [false, false, false], reps: '3 × (11–13 + 8–10 wall) · 90s rest' },
+              { name: 'Leaning 4 kg DB Lateral Raises + Partials', sets: [false, false, false, false], reps: '4 × (16 + 6 bottom)/arm · 60s rest' },
+              { name: '4 kg DB Bent-Over Rear Delt Flyes', sets: [false, false, false], reps: '3 × 16–20/arm · 60s rest' },
+              { name: 'Hanging Knee Raises (high bar)', sets: [false, false, false], reps: '3 × 10–12 · 60s rest' }
             ]
           },
           {
-            day: 'Thu', title: 'Lower Power & Core', tag: 'Explosive', duration: '60m',
+            day: 'Lower', sub: 'Thu', title: 'Lower Power & Core', tag: 'Zero-Impact Athletic', duration: '60m',
             exercises: [
-              { name: 'Bulgarian Split Squats (4 kg)', sets: [false, false, false, false], reps: '4 × 10/leg' },
-              { name: 'Standing Broad Jumps', sets: [false, false, false], reps: '3 × 5' },
-              { name: 'Hanging Knee Raises', sets: [false, false, false], reps: '3 × 12' },
-              { name: 'RKC Plank', sets: [false, false, false], reps: '3 × 45s' }
+              { name: '4 kg DB Bulgarian Split Squats', sets: [false, false, false, false], reps: '4 × 12/leg · 90s rest' },
+              { name: '4 kg DB Single-Leg RDLs', sets: [false, false, false, false], reps: '4 × 12/leg · 90s rest' },
+              { name: 'Low Pogo Ankling (2-inch hops)', sets: [false, false, false], reps: '3 × 15 contacts · 60s rest' },
+              { name: 'Side Planks', sets: [false, false, false], reps: '3 × 30s/side · 45s rest' },
+              { name: 'Dead Bugs → 10s Knee-Tuck Hollow Hold', sets: [false, false, false], reps: '3 sets · 10/side + 10s · 60s rest' }
             ]
           },
           {
-            day: 'Fri', title: 'V-Taper Upper C', tag: 'Hypertrophy 65%', duration: '60m',
+            day: 'Upper C', sub: 'Fri', title: 'V-Taper Upper C', tag: 'Width & Progression', duration: '60m',
             exercises: [
-              { name: 'Wide Pull-Ups / Scapular Pulls', sets: [false, false, false, false], reps: '4 × Max' },
-              { name: '4 kg DB Lateral Drop Sets', sets: [false, false, false], reps: '3 × Fail' },
-              { name: 'Archer Push-Ups', sets: [false, false, false], reps: '3 × 8/side' }
+              { name: 'Waist-Height Inverted Rows (feet farther)', sets: [false, false, false, false], reps: '4 × 10–13 · 2m rest' },
+              { name: 'Incline Push-Ups (drop height when 4×15)', sets: [false, false, false, false], reps: '4 × 11–14 · 90s rest' },
+              { name: 'Leaning 4 kg DB Lateral Raises + 6 Partials', sets: [false, false, false, false], reps: '4 × 16/arm · 60s rest' },
+              { name: 'Seated Floor 4 kg DB Z-Press (4s lower)', sets: [false, false, false], reps: '3 × 14/arm · 60s rest' },
+              { name: 'Dead Hang (high bar)', sets: [false, false, false], reps: '3 × 35–45s · 90s rest' },
+              { name: 'Dead Bugs + Stomach Vacuum Holds', sets: [false, false, false], reps: '3 × 10/side + 3 × 20s' }
             ]
           },
           {
-            day: 'Sat', title: 'Neural Sprint B (Max V)', tag: 'Speed 35%', duration: '60m',
+            day: 'Sprint B', sub: 'Sat', title: 'Neural Sprint B (Max V)', tag: 'Bi-Weekly 60m PR', duration: '60m',
             exercises: [
-              { name: 'Wicket Runs / Fast-Leg Drills', sets: [false, false, false], reps: '3 × 25m' },
-              { name: 'Flying 20m Sprints (2m Rest)', sets: [false, false, false, false], reps: '4 × 20m' },
-              { name: 'Stiff-Ankle Pogos', sets: [false, false, false], reps: '3 × 15' }
+              { name: '12-Min Ramp Warm-Up + High-Knee Posture', sets: [false], reps: '12 min · tall posture drills' },
+              { name: 'Flying Sprints (20m build + 20m max)', sets: [false, false, false], reps: '3 × 40m · 4m full rest' },
+              { name: '50–60m Relaxed Speed Runs (Bi-wk PR)', sets: [false, false], reps: '2 × 50–60m · 5m full rest' },
+              { name: 'Hamstring Walkouts + Ankle Mobility', sets: [false], reps: '10 min cool-down' }
             ]
           },
           {
-            day: 'Sun', title: 'Active Recovery', tag: 'Mobility', duration: '25m',
+            day: 'Recovery', sub: 'Sun', title: 'Active Recovery', tag: 'Mobility · Steps', duration: '25m',
             exercises: [
-              { name: 'Thoracic + Hip Openers', sets: [false, false], reps: '15 min' },
-              { name: 'Sunlight Walk', sets: [false], reps: '10 min' }
+              { name: 'Thoracic, Shoulder, Hip & Ham Mobility', sets: [false, false], reps: '25 min flow' },
+              { name: '8,000–10,000 Walking Steps', sets: [false], reps: 'Daily recovery walk' }
+            ]
+          },
+          {
+            day: '15m Floor', sub: 'Any', title: '15-Min Anti-Quit Floor', tag: 'Exam / Low-Energy', duration: '15m',
+            exercises: [
+              { name: 'Waist-Height Inverted Rows', sets: [false, false, false], reps: '3 sets · crisp form' },
+              { name: 'TV-Cabinet Incline Push-Ups', sets: [false, false, false], reps: '3 sets · 3s lower' },
+              { name: 'Leaning 4 kg DB Lateral Raises', sets: [false, false, false], reps: '3 sets/arm' }
             ]
           }
         ],
@@ -452,12 +471,13 @@
           };
           if (!NAV_ITEMS.some(n => n.id === merged.activeView)) merged.activeView = 'today';
           if (!Array.isArray(merged.heatmap) || merged.heatmap.length !== 84) merged.heatmap = makeDefaultHeatmap();
-          if (!Array.isArray(merged.gymSplit) || !merged.gymSplit.length) merged.gymSplit = structuredClone(DEFAULT_STATE.gymSplit);
+          if (!Array.isArray(merged.gymSplit) || merged.gymSplit.length < 8 || !merged.gymSplit[0].sub) merged.gymSplit = structuredClone(DEFAULT_STATE.gymSplit);
           if (!Array.isArray(merged.todayBlocks) || !merged.todayBlocks.length) merged.todayBlocks = structuredClone(DEFAULT_STATE.todayBlocks);
           if (!Array.isArray(merged.weightHistory) || !merged.weightHistory.length) merged.weightHistory = structuredClone(DEFAULT_STATE.weightHistory);
           if (!Array.isArray(merged.prs) || !merged.prs.length) merged.prs = structuredClone(DEFAULT_STATE.prs);
           if (!Array.isArray(merged.goals) || !merged.goals.length) merged.goals = structuredClone(DEFAULT_STATE.goals);
           if (!Array.isArray(merged.habits) || !merged.habits.length) merged.habits = structuredClone(DEFAULT_STATE.habits);
+          if (typeof merged.pushupRepsToday !== 'number') merged.pushupRepsToday = 0;
           return merged;
         } catch (e) {
           return structuredClone(DEFAULT_STATE);
@@ -568,6 +588,20 @@
         const diff = Math.max(2, (b.waist || 38) - (b.neck || 13));
         const bf = 86.010 * Math.log10(diff) - 70.041 * Math.log10(hIn) + 36.76;
         return Math.max(5, Math.min(50, +bf.toFixed(1)));
+      }
+
+      // Automatic Progressive Overload Engine (Real Previous Session -> +1 ALL sets)
+      function getExPrev(ex) {
+        if (Array.isArray(ex.prev) && ex.prev.length === ex.sets.length && ex.prev.some(v => v > 0)) return ex.prev;
+        return null;
+      }
+      function getExLogged(ex) {
+        if (Array.isArray(ex.logged) && ex.logged.length === ex.sets.length) return ex.logged;
+        return ex.sets.map(() => '');
+      }
+      function getNextTargetArr(prevArr) {
+        if (!prevArr) return null;
+        return prevArr.map(v => v + 1);
       }
 
       function calcReadiness() {
@@ -759,7 +793,7 @@
       function buildReadinessWaveSVG(score) {
         const amp = 6 + ((score - 50) / 50) * 10;
         return `
-          <svg viewBox="0 0 180 54" class="w-full max-w-[180px] h-[54px]">
+          <svg viewBox="0 0 180 54" class="w-[108px] h-[36px]">
             <rect x="2" y="4" width="176" height="46" rx="16" fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.16)" stroke-width="1.2" />
             <path d="M 16 27 Q 38 ${27 - amp}, 60 27 T 104 27 T 148 27 T 166 27" fill="none" stroke="${score >= 80 ? '#34d399' : '#ffffff'}" stroke-width="2.2" stroke-linecap="round" style="filter: drop-shadow(0 0 6px rgba(52,211,153,0.45));" />
             <circle cx="148" cy="27" r="3.5" fill="#ffffff" />
@@ -1059,7 +1093,7 @@
 
       // Pull-Ups: Glass Cylinder Vessel Filling with Luminous Liquid
       function buildPullupBarSVG(reps) {
-        const pct = Math.max(0.06, Math.min(1, reps / 40));
+        const pct = Math.max(0.05, Math.min(1, reps / 56));
         const y = 144 - pct * 112; // clean bounds inside cylinder (32..144)
         return `
           <svg viewBox="0 0 120 162" class="w-[92px] h-[124px] shrink-0 anim-muscle-glow">
@@ -1098,7 +1132,7 @@
             <line x1="33" y1="34" x2="33" y2="130" stroke="rgba(255,255,255,0.38)" stroke-width="2.6" stroke-linecap="round" opacity="0.65" />
             <!-- Centered Crisp Readout -->
             <text x="60" y="88" text-anchor="middle" fill="#ffffff" class="font-dot" font-size="22" font-weight="700" style="text-shadow: 0 2px 10px rgba(0,0,0,0.85);">${reps}</text>
-            <text x="60" y="103" text-anchor="middle" fill="rgba(255,255,255,0.72)" font-size="8.5" font-weight="700">/ 40</text>
+            <text x="60" y="103" text-anchor="middle" fill="rgba(255,255,255,0.72)" font-size="8.5" font-weight="700">/ 56</text>
           </svg>
         `;
       }
@@ -1192,6 +1226,7 @@
       // =========================================================================
       function renderTodayView() {
         const m = getMetrics();
+        state.heatmap[83] = m.overallPct >= 100 ? 4 : 0;
         const sq = state.todayPulse.sleep >= 8.5 ? { l: 'Great', c: 'text-emerald-300 bg-emerald-500/15 border-emerald-400/35' } : state.todayPulse.sleep >= 7 ? { l: 'Good', c: 'text-sky-200 bg-sky-400/15 border-sky-300/35' } : { l: 'Fair', c: 'text-amber-200 bg-amber-400/15 border-amber-300/35' };
         const activeDays = state.heatmap.filter(v => v > 0).length;
 
@@ -1228,12 +1263,7 @@
                 </div>
               </div>
 
-              <!-- Compact Tell Jarvis Command Input -->
-              <form id="jarvisCommandForm" class="flex items-center gap-2.5 pt-3 border-t border-white/[0.08]">
-                <div class="w-8 h-8 rounded-full orb-jarvis shrink-0"></div>
-                <input id="jarvisCommandInput" type="text" placeholder='Log "sleep 9h", "110g protein", or add a task...' class="flex-1 bg-white/[0.06] border border-white/[0.12] focus:border-white/40 rounded-full px-4 py-2 text-xs text-white placeholder-zinc-500 outline-none" />
-                <button type="submit" class="px-4 py-2 rounded-full pill-white text-xs">Run</button>
-              </form>
+
             </section>
 
             <!-- CARD 2: DRAGGABLE SLEEP ARC (Screenshot 1) -->
@@ -1321,15 +1351,16 @@
               <div class="flex items-center justify-between">
                 <div>
                   <h2 class="text-base font-bold text-white">Consistency</h2>
-                  <p class="text-xs text-zinc-500 mt-0.5">Last 12 weeks</p>
+                  <p class="text-xs text-zinc-500 mt-0.5">Auto-lights only at 100% day completion</p>
                 </div>
                 <span class="font-dot text-lg text-white">${activeDays}d</span>
               </div>
 
               <div class="grid grid-cols-12 gap-1.5 py-1">
                 ${state.heatmap.map((lvl, idx) => {
-                  const bg = lvl === 0 ? 'bg-white/[0.05] border-white/[0.06]' : lvl === 1 ? 'bg-white/20 border-white/20' : lvl === 2 ? 'bg-white/45 border-white/40' : lvl === 3 ? 'bg-white/75 border-white/70 shadow-[0_0_8px_rgba(255,255,255,0.3)]' : 'bg-white border-white shadow-[0_0_12px_rgba(255,255,255,0.65)]';
-                  return `<button class="hm-cell aspect-square rounded-[6px] border transition hover:scale-110 ${bg}" data-idx="${idx}" title="Day ${idx + 1} · Level ${lvl}"></button>`;
+                  const done = lvl >= 4;
+                  const bg = done ? 'bg-white border-white shadow-[0_0_12px_rgba(255,255,255,0.7)]' : 'bg-white/[0.05] border-white/[0.07]';
+                  return `<div class="aspect-square rounded-[6px] border transition ${bg}" title="Day ${idx + 1} · ${done ? '100% Complete' : 'Incomplete'}"></div>`;
                 }).join('')}
               </div>
 
@@ -1428,16 +1459,16 @@
 
         return `
           <div class="flex flex-col gap-6">
-            <!-- Any-Day Workout Selector + Readiness Wave -->
-            <div class="glass-card p-4 flex flex-wrap items-center justify-between gap-4">
-              <div class="flex flex-wrap gap-2">
-                ${state.gymSplit.map((d, idx) => `<button class="select-gym-day px-4 py-2 rounded-full text-xs font-bold transition ${state.selectedGymDay === idx ? 'pill-white' : 'pill-frost'}" data-idx="${idx}">${d.day}</button>`).join('')}
+            <!-- Sleek Single-Row Routine Selector + Compact Readiness Pill -->
+            <div class="glass-card px-4 py-3 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 min-w-0 flex-1">
+                ${state.gymSplit.map((d, idx) => `<button class="select-gym-day shrink-0 px-3.5 py-2 rounded-full text-xs font-semibold transition whitespace-nowrap ${state.selectedGymDay === idx ? 'pill-white' : 'pill-frost'}" data-idx="${idx}">${d.day}</button>`).join('')}
               </div>
-              <div class="flex items-center gap-3">
+              <div class="hidden sm:flex items-center gap-3 pl-3 border-l border-white/[0.09] shrink-0">
                 ${buildReadinessWaveSVG(readiness)}
                 <div class="text-right">
-                  <div class="font-dot text-lg text-white">${readiness}%</div>
-                  <div class="text-[10px] text-zinc-500">Readiness</div>
+                  <div class="font-dot text-lg text-white leading-none">${readiness}%</div>
+                  <div class="text-[10px] text-zinc-500 mt-0.5">Readiness</div>
                 </div>
               </div>
             </div>
@@ -1460,29 +1491,57 @@
                 </div>
 
                 <div class="space-y-3">
-                  ${dayObj.exercises.map((ex, exIdx) => `
-                    <div class="p-4 rounded-2xl bg-white/[0.045] border border-white/[0.1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div class="min-w-0">
-                        <div class="text-sm font-bold text-white">${escapeHtml(ex.name)}</div>
-                        <div class="text-xs font-mono-tech text-zinc-400 mt-0.5">${escapeHtml(ex.reps)}</div>
+                  ${dayObj.exercises.map((ex, exIdx) => {
+                    const prevArr = getExPrev(ex);
+                    const nextArr = getNextTargetArr(prevArr);
+                    const logArr = getExLogged(ex);
+                    const beat = prevArr && ex.sets.every(Boolean) && logArr.reduce((a, b) => a + (parseInt(b, 10) || 0), 0) > prevArr.reduce((a, b) => a + b, 0);
+                    return `
+                    <div class="p-4 rounded-2xl bg-white/[0.045] border border-white/[0.1] flex flex-col gap-3">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="text-sm font-bold text-white">${escapeHtml(ex.name)}</div>
+                          <div class="text-[11px] font-mono-tech text-zinc-400 mt-0.5">${escapeHtml(ex.reps)}</div>
+                        </div>
+                        <button class="del-gym-ex p-1.5 rounded-xl text-zinc-500 hover:text-red-300 shrink-0" data-ex="${exIdx}" title="Remove"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                       </div>
-                      <div class="flex items-center gap-2">
-                        ${ex.sets.map((done, sIdx) => `
-                          <button class="toggle-gym-set w-9 h-9 rounded-full border-2 font-mono-tech text-xs font-bold transition ${done ? 'bg-white text-black border-white shadow-[0_0_16px_rgba(255,255,255,0.4)]' : 'bg-white/[0.04] text-zinc-400 border-white/[0.18] hover:border-white'}" data-ex="${exIdx}" data-set="${sIdx}">${done ? '✓' : sIdx + 1}</button>
-                        `).join('')}
-                        <button class="del-gym-ex p-1.5 rounded-xl text-zinc-500 hover:text-red-300" data-ex="${exIdx}" title="Remove exercise"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+
+                      <div class="text-[11px] font-mono-tech ${beat ? 'text-emerald-300' : 'text-zinc-500'}">
+                        ${prevArr
+                          ? `Last: <span class="text-zinc-300">${prevArr.join(' · ')}</span> <span class="mx-1.5 opacity-40">→</span> Next (+1 all): <span class="${beat ? 'text-emerald-300 font-bold' : 'text-white'}">${nextArr.join(' · ')}</span>`
+                          : `Last: <span class="text-zinc-400">—</span> <span class="mx-1.5 opacity-40">·</span> First session`}
                       </div>
-                    </div>
-                  `).join('')}
+
+                      <!-- Hevy-Style Inline Blank Rep Boxes + Check Circles -->
+                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                        ${ex.sets.map((done, sIdx) => {
+                          const ph = nextArr ? nextArr[sIdx] : 'reps';
+                          const val = logArr[sIdx] !== '' && logArr[sIdx] !== null && logArr[sIdx] !== undefined ? logArr[sIdx] : '';
+                          return `
+                          <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition ${done ? 'bg-white/[0.12] border-white/35' : 'bg-black/35 border-white/[0.1]'}">
+                            <span class="text-[10px] font-mono-tech text-zinc-500 shrink-0">S${sIdx + 1}</span>
+                            <input type="number" min="0" inputmode="numeric" value="${val}" placeholder="${ph}" data-ex="${exIdx}" data-set="${sIdx}"
+                              class="inline-set-rep w-full bg-transparent text-center font-dot text-sm text-white placeholder-zinc-600 outline-none" />
+                            <button class="toggle-gym-set w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition ${done ? 'bg-white text-black border-white' : 'border-white/25 text-transparent hover:border-white/60'}" data-ex="${exIdx}" data-set="${sIdx}" title="Complete set">
+                              <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                            </button>
+                          </div>`;
+                        }).join('')}
+                      </div>
+                    </div>`;
+                  }).join('')}
                 </div>
 
-                <div class="flex items-center justify-between pt-2 border-t border-white/[0.08]">
-                  <button id="addExerciseBtn" class="px-4 py-2 rounded-full pill-frost text-xs font-semibold">+ Exercise</button>
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/[0.08]">
+                  <div class="flex items-center gap-2">
+                    <button id="addExerciseBtn" class="px-3.5 py-2 rounded-full pill-frost text-xs font-semibold">+ Exercise</button>
+                    <button id="finishWorkoutBtn" class="px-4 py-2 rounded-full pill-white text-xs">Finish & Save PRs</button>
+                  </div>
                   <div class="flex items-center gap-2">
                     <span class="text-xs text-zinc-500">Rest</span>
-                    <span id="restTimerReadout" class="font-dot text-lg text-white w-16 text-center">${String(Math.floor(restSec / 60)).padStart(2, '0')}:${String(restSec % 60).padStart(2, '0')}</span>
-                    <button id="restToggleBtn" class="px-3.5 py-1.5 rounded-full pill-white text-xs">${restRunning ? 'Pause' : 'Start'}</button>
-                    <button id="restResetBtn" class="px-3 py-1.5 rounded-full pill-frost text-xs">90s</button>
+                    <span id="restTimerReadout" class="font-dot text-lg text-white w-14 text-center">${String(Math.floor(restSec / 60)).padStart(2, '0')}:${String(restSec % 60).padStart(2, '0')}</span>
+                    <button id="restToggleBtn" class="px-3 py-1.5 rounded-full pill-frost text-xs">${restRunning ? 'Pause' : 'Start'}</button>
+                    <button id="restResetBtn" class="px-2.5 py-1.5 rounded-full pill-frost text-xs">90s</button>
                   </div>
                 </div>
               </section>
@@ -1491,11 +1550,12 @@
               <div class="flex flex-col gap-6">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <section class="glass-card p-6 flex flex-col items-center justify-between gap-3 text-center">
-                    <div class="text-sm font-bold text-white">Pull-Ups</div>
-                    ${buildPullupBarSVG(state.pullupRepsToday)}
+                    <div class="text-sm font-bold text-white">Incline Push-Ups</div>
+                    ${buildPullupBarSVG(state.pushupRepsToday)}
                     <div class="flex gap-2">
-                      <button id="pullupMinus" class="px-3 py-1.5 rounded-full pill-frost text-xs">−1</button>
-                      <button id="pullupPlus" class="px-4 py-1.5 rounded-full pill-white text-xs">+1 Rep</button>
+                      <button id="pullupMinus" class="px-2.5 py-1.5 rounded-full pill-frost text-xs">−1</button>
+                      <button id="pullupPlus" class="px-3 py-1.5 rounded-full pill-frost text-xs">+1</button>
+                      <button id="pushupSetBtn" class="px-3.5 py-1.5 rounded-full pill-white text-xs">+14 Set</button>
                     </div>
                   </section>
 
@@ -1912,8 +1972,6 @@
       }
 
       function bindEvents() {
-        const cf = document.getElementById('jarvisCommandForm');
-        if (cf) cf.addEventListener('submit', e => { e.preventDefault(); const i = document.getElementById('jarvisCommandInput'); parseJarvisCommand(i.value); i.value = ''; });
         document.querySelectorAll('.toggle-block').forEach(b => b.addEventListener('click', () => { const it = state.todayBlocks.find(x => x.id === b.dataset.id); if (it) { it.done = !it.done; saveState(); renderAll(); } }));
         document.querySelectorAll('.delete-block').forEach(b => b.addEventListener('click', () => { state.todayBlocks = state.todayBlocks.filter(x => x.id !== b.dataset.id); saveState(); renderAll(); }));
         const ab = document.getElementById('addMissionInlineBtn'); if (ab) ab.addEventListener('click', openAddModal);
@@ -1931,12 +1989,7 @@
         if (p15) p15.addEventListener('click', () => { state.todayPulse.protein += 15; saveState(); renderAll(); toast('+15g Protein'); });
         if (p24) p24.addEventListener('click', () => { state.todayPulse.protein += 24; saveState(); renderAll(); toast('+24g Whey Shake'); });
 
-        // Heatmap cells (#1)
-        document.querySelectorAll('.hm-cell').forEach(c => c.addEventListener('click', () => {
-          const i = parseInt(c.dataset.idx, 10);
-          state.heatmap[i] = (state.heatmap[i] + 1) % 5;
-          saveState(); renderAll();
-        }));
+
 
         // Plasma Dome (#6), Steps (#4), Vinyl (#9), Breath (#3)
         const tf = document.getElementById('toggleFlameBtn');
@@ -1958,8 +2011,10 @@
           saveState(); renderAll();
         }));
         const pm = document.getElementById('pullupMinus'), pp = document.getElementById('pullupPlus');
-        if (pm) pm.addEventListener('click', () => { state.pullupRepsToday = Math.max(0, state.pullupRepsToday - 1); saveState(); renderAll(); });
-        if (pp) pp.addEventListener('click', () => { state.pullupRepsToday += 1; saveState(); renderAll(); });
+        if (pm) pm.addEventListener('click', () => { state.pushupRepsToday = Math.max(0, state.pushupRepsToday - 1); saveState(); renderAll(); });
+        if (pp) pp.addEventListener('click', () => { state.pushupRepsToday += 1; saveState(); renderAll(); });
+        const pset = document.getElementById('pushupSetBtn');
+        if (pset) pset.addEventListener('click', () => { state.pushupRepsToday += 14; saveState(); renderAll(); toast('+14 Incline Push-Ups'); });
         const ak = document.getElementById('addKcal200'), sk = document.getElementById('subKcal200');
         if (ak) ak.addEventListener('click', () => { state.todayPulse.calories += 200; saveState(); renderAll(); });
         if (sk) sk.addEventListener('click', () => { state.todayPulse.calories = Math.max(0, state.todayPulse.calories - 200); saveState(); renderAll(); });
@@ -2280,6 +2335,61 @@
           saveState(); renderAll();
         }));
 
+
+        document.querySelectorAll('.edit-ex-reps').forEach(b => b.addEventListener('click', () => {
+          const ex = state.gymSplit[state.selectedGymDay].exercises[parseInt(b.dataset.ex, 10)];
+          if (!ex) return;
+          const logArr = getExLogged(ex);
+          openModal(`Log Sets · ${ex.name}`, `
+            <form id="repsLogForm" class="space-y-4">
+              <div class="text-xs font-mono-tech text-zinc-400">Last session: ${getExPrev(ex).join(' · ')} → Target: <strong class="text-emerald-300">${getNextTarget(getExPrev(ex))}</strong></div>
+              <div class="grid grid-cols-${Math.min(4, logArr.length)} gap-2.5">
+                ${logArr.map((v, i) => `
+                  <label class="block text-center">
+                    <span class="text-[10px] font-mono-tech text-zinc-500 block mb-1">Set ${i + 1}</span>
+                    <input type="number" min="0" value="${v}" data-sidx="${i}" class="rep-set-inp w-full bg-white/[0.07] border border-white/[0.16] rounded-2xl py-2.5 text-center font-dot text-base text-white outline-none focus:border-white" />
+                  </label>
+                `).join('')}
+              </div>
+              <div class="flex justify-end gap-2">
+                <button type="button" id="rlCancel" class="px-4 py-2 rounded-full pill-frost text-xs">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-full pill-white text-xs">Save Sets</button>
+              </div>
+            </form>
+          `, () => {
+            document.getElementById('rlCancel').addEventListener('click', closeModal);
+            document.getElementById('repsLogForm').addEventListener('submit', e => {
+              e.preventDefault();
+              ex.logged = Array.from(document.querySelectorAll('.rep-set-inp')).map(inp => Math.max(0, parseInt(inp.value, 10) || 0));
+              ex.sets = ex.sets.map(() => true);
+              saveState(); closeModal(); renderAll(); toast('Sets logged');
+            });
+          });
+        }));
+
+        document.querySelectorAll('.inline-set-rep').forEach(inp => inp.addEventListener('change', () => {
+          const ex = state.gymSplit[state.selectedGymDay].exercises[parseInt(inp.dataset.ex, 10)];
+          if (!ex) return;
+          if (!Array.isArray(ex.logged) || ex.logged.length !== ex.sets.length) ex.logged = ex.sets.map(() => '');
+          const sIdx = parseInt(inp.dataset.set, 10);
+          ex.logged[sIdx] = inp.value === '' ? '' : Math.max(0, parseInt(inp.value, 10) || 0);
+          if (inp.value !== '') ex.sets[sIdx] = true;
+          saveState(); renderAll();
+        }));
+
+        const finBtn = document.getElementById('finishWorkoutBtn');
+        if (finBtn) finBtn.addEventListener('click', () => {
+          const dayObj = state.gymSplit[state.selectedGymDay];
+          dayObj.exercises.forEach(ex => {
+            const log = getExLogged(ex).map(v => parseInt(v, 10) || 0);
+            if (log.some(v => v > 0)) ex.prev = log;
+            ex.logged = ex.sets.map(() => '');
+            ex.sets = ex.sets.map(() => false);
+          });
+          saveState(); renderAll();
+          toast('Session saved — +1 rep set for next time');
+        });
+
         // Life Wheel
         document.querySelectorAll('.wheel-sector, .wheel-row').forEach(el => el.addEventListener('click', () => { state.selectedWheelSector = el.dataset.sector; renderAll(); }));
         const ws = document.getElementById('wheelSlider');
@@ -2303,6 +2413,7 @@
       function renderAll() {
         renderNav();
         const m = getMetrics();
+        state.heatmap[83] = m.overallPct >= 100 ? 4 : 0;
         const hb = document.getElementById('heroPctBadge'); hb.innerHTML = `${m.overallPct}<span class="text-base text-zinc-400">%</span>`; hb.title = `Day Completion: To-Do ${m.planPct}% (40%) · Diet & Gym ${m.dietGymPct}% (30%) · Studies ${m.studyPct}% (30%)`;
         const fx = FLIP_EXAMS[state.flipExamIdx % FLIP_EXAMS.length];
         document.getElementById('flipDaysVal').textContent = fx.days;
