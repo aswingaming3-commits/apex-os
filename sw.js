@@ -1,4 +1,4 @@
-const CACHE_NAME = 'apex-os-v31';
+const CACHE_NAME = 'apex-os-v33';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -25,7 +25,7 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = e.request.url || '';
-  if (url.includes('script.google.com') || url.includes('googleusercontent.com')) {
+  if (url.includes('docs.google.com') || url.includes('script.google.com') || url.includes('googleusercontent.com')) {
     return;
   }
   if (e.request.method !== 'GET') return;
