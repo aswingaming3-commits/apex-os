@@ -194,18 +194,18 @@
       <!-- AIRY HERO HEADER WITH FLIP-CLOCK COUNTDOWN (#5) -->
       <header class="glass-card px-6 py-4 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-4">
-          <div id="heroPctBadge" class="font-dot text-3xl sm:text-4xl font-bold text-white drop-shadow-[0_0_18px_rgba(255,255,255,0.35)]">64<span class="text-base text-zinc-400">%</span></div>
+          <div id="heroPctBadge" class="font-dot text-3xl sm:text-4xl font-bold text-white drop-shadow-[0_0_18px_rgba(255,255,255,0.35)]">0<span class="text-base text-zinc-400">%</span></div>
           <div class="h-9 w-[1px] bg-white/[0.12]"></div>
           <div>
             <h1 id="pageTitle" class="text-lg sm:text-xl font-extrabold text-white leading-tight">Today</h1>
-            <p class="text-xs text-zinc-400 mt-0.5">Tue, Dec 15</p>
+            <p id="liveHeaderDate" class="text-xs text-zinc-400 mt-0.5"></p>
           </div>
         </div>
 
         <div class="flex items-center gap-3 flex-wrap">
           <!-- Widget #5: Mechanical Split-Flap Exam Countdown -->
           <button id="cycleFlipExamBtn" class="flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-white/[0.04] border border-white/[0.1] hover:border-white/25 transition" title="Tap to cycle exams">
-            <div class="flip-card rounded-lg px-2.5 py-1 font-dot text-sm text-white" id="flipDaysVal">02</div>
+            <div class="flip-card rounded-lg px-2.5 py-1 font-dot text-sm text-white" id="flipDaysVal">--</div>
             <div class="text-left">
               <div id="flipExamName" class="text-[11px] font-bold text-white leading-tight">PB1 Science</div>
               <div id="flipExamSub" class="text-[9px] font-mono-tech text-zinc-400">DEC 17</div>
@@ -246,7 +246,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'apex_life_os_clean_v24';
+      const STORAGE_KEY = 'apex_life_os_clean_v30';
       const SHEET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxtIt6IfG6TsD1LpyJzUAUecfhtltR2HZw4LnVnilCrhuJi8BJHJFIJYMGwL-7eOrYa/exec';
 
       const NAV_ITEMS = [
@@ -258,11 +258,27 @@
       ];
 
       const FLIP_EXAMS = [
-        { name: 'PB1 Science', days: '02', sub: 'THU DEC 17' },
-        { name: 'PB1 Maths', days: '06', sub: 'MON DEC 21' },
-        { name: 'PB2 Science', days: '20', sub: 'MON JAN 4' },
-        { name: 'Board Maths', days: '64', sub: 'FEB 17, 2027' }
+        { name: 'PB1 Science', iso: '2026-12-17', sub: 'THU DEC 17' },
+        { name: 'PB1 Maths', iso: '2026-12-21', sub: 'MON DEC 21' },
+        { name: 'PB1 English', iso: '2026-12-23', sub: 'WED DEC 23' },
+        { name: 'PB2 Science', iso: '2027-01-04', sub: 'MON JAN 4' },
+        { name: 'PB2 SST', iso: '2027-01-07', sub: 'THU JAN 7' },
+        { name: 'PB2 Tamil', iso: '2027-01-09', sub: 'SAT JAN 9' },
+        { name: 'PB2 English', iso: '2027-01-11', sub: 'MON JAN 11' },
+        { name: 'PB2 Maths', iso: '2027-01-14', sub: 'THU JAN 14' },
+        { name: 'Board Maths', iso: '2027-02-17', sub: 'FEB 17, 2027' },
+        { name: 'Board Science', iso: '2027-02-22', sub: 'FEB 22, 2027' }
       ];
+
+      function getLiveFlipExams(now = new Date()) {
+        const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const upcoming = FLIP_EXAMS.map(ex => {
+          const target = new Date(ex.iso + 'T00:00:00');
+          const diff = Math.round((target - todayMid) / 86400000);
+          return { ...ex, diff, days: String(Math.max(0, diff)).padStart(2, '0') };
+        }).filter(ex => ex.diff >= 0);
+        return upcoming.length ? upcoming : [{ name: 'Boards Done', days: '00', sub: 'COMPLETE', diff: 0 }];
+      }
 
       // Generate realistic 84-day (12-week) consistency heatmap seeded cleanly
       function makeDefaultHeatmap() {
@@ -272,13 +288,15 @@
       const DEFAULT_STATE = {
         floorMode: false,
         syncUrl: SHEET_SYNC_URL,
-        lastActiveDate: '2026-12-15',
-        updatedAt: '2026-12-15T17:38:00+05:30',
+        lastActiveDate: '2026-12-16',
+        updatedAt: '2026-12-16T08:58:00+05:30',
         activeView: 'today',
-        selectedGymDay: 1,
+        selectedGymDay: (new Date().getDay() + 6) % 7,
         selectedWheelSector: 'Maths 041',
         flipExamIdx: 0,
         streakDays: 0,
+        bestStreak: 0,
+        photoBaselineDate: '2026-12-09',
         flameLitToday: false,
         pushupRepsToday: 0,
         morningSun: false,
@@ -289,7 +307,8 @@
         body: { heightCm: 162.0, weight: 67.7, waist: 38.0, chest: 37.0, shoulder: 16.0, biceps: 12.5, neck: 13.0 },
         weightHistory: [
           { date: 'Dec 9', kg: 67.7 },
-          { date: 'Dec 15', kg: 67.7 }
+          { date: 'Dec 15', kg: 67.9 },
+          { date: 'Dec 16', kg: 68.0 }
         ],
         prs: [
           { id: 'pr_incline', name: 'TV Incline Push-Ups', val: '14 reps' },
@@ -314,11 +333,11 @@
         ],
         heatmap: makeDefaultHeatmap(),
         todayBlocks: [
-          { id: 'b_sci_1', tag: 'Science', text: 'NCERT Ch 1–2 clean read & cold recall', cue: 'After breakfast → open Ch 1', pillar: 'Academics', done: true },
-          { id: 'b_gym_1', tag: 'Gym', text: 'Neural Sprint A (0–30m starts, 1 hr)', cue: 'At 5:30 PM → shoes on immediately', pillar: 'Gym', done: false },
-          { id: 'b_rote', tag: 'Review', text: '45m chem equations & bio diagrams recall', cue: 'After shower → cover page & speak aloud', pillar: 'Academics', done: false },
-          { id: 'b_maths', tag: 'Maths', text: '1 NCERT chapter cold paper solving', cue: 'Desk clear → 15 mixed problems, no peeking', pillar: 'Academics', done: false },
-          { id: 'b_sleep', tag: 'Night', text: 'Same-night mistake retest before 10:30 PM', cue: 'At 10:00 PM → test today\'s errors, screens off 10:30', pillar: 'Recovery', done: false }
+          { id: 'b_sci_chem', tag: 'Science', text: 'Chemistry Ch 1–4 — NCERT recall, equations & activities', cue: 'Before 11:15 AM paper', pillar: 'Academics', done: false },
+          { id: 'b_sci_phy', tag: 'Science', text: 'Physics Ch 9–12 — Formulas, sign conventions & diagrams', cue: 'Ray & circuit checks', pillar: 'Academics', done: false },
+          { id: 'b_sci_bio', tag: 'Science', text: 'Biology Ch 5–8, 13 — Core diagrams & NCERT keywords', cue: 'Zero paraphrasing', pillar: 'Academics', done: false },
+          { id: 'b_sci_rote', tag: 'Rote Lock', text: '1-Hr Rote Lock — Cover–Say–Draw drill', cue: 'Activities, equations & diagrams', pillar: 'Academics', done: false },
+          { id: 'b_sci_num', tag: 'Physics', text: '1-Hr Physics Numericals — Cold paper solving', cue: 'Timed 11:15 AM–2:15 PM paper + audit', pillar: 'Academics', done: false }
         ],
         quickTasks: [
           { id: 'qt_1', text: 'Clear SST-19 map error (Hirakud Dam, Odisha)', done: false, later: false },
@@ -334,7 +353,7 @@
           { id: 'cap_rote', name: 'Rote Lock', dose: '45m', done: false }
         ],
         todayPulse: {
-          date: '2026-12-15',
+          date: '2026-12-16',
           weight: 67.7,
           sleep: 8.5,
           bedtime: '11:00 PM',
@@ -418,7 +437,7 @@
             ]
           },
           {
-            day: '15m Floor', sub: 'Any', title: '15-Min Anti-Quit Floor', tag: 'Exam / Low-Energy', duration: '15m',
+            day: '15m Quick', sub: 'Any', title: '15m Quick Session', tag: 'Exam / Low-Energy', duration: '15m',
             exercises: [
               { name: 'Waist-Height Inverted Rows', sets: [false, false, false], reps: '3 sets · crisp form' },
               { name: 'TV-Cabinet Incline Push-Ups', sets: [false, false, false], reps: '3 sets · 3s lower' },
@@ -471,6 +490,7 @@
           };
           if (!NAV_ITEMS.some(n => n.id === merged.activeView)) merged.activeView = 'today';
           if (!Array.isArray(merged.heatmap) || merged.heatmap.length !== 84) merged.heatmap = makeDefaultHeatmap();
+          if (!merged.photoBaselineDate) merged.photoBaselineDate = '2026-12-09';
           if (!Array.isArray(merged.gymSplit) || merged.gymSplit.length < 8 || !merged.gymSplit[0].sub) merged.gymSplit = structuredClone(DEFAULT_STATE.gymSplit);
           if (!Array.isArray(merged.todayBlocks) || !merged.todayBlocks.length) merged.todayBlocks = structuredClone(DEFAULT_STATE.todayBlocks);
           if (!Array.isArray(merged.weightHistory) || !merged.weightHistory.length) merged.weightHistory = structuredClone(DEFAULT_STATE.weightHistory);
@@ -486,6 +506,7 @@
 
       let state = loadState();
 
+      checkMidnightRollover();
       // Web Audio Brown Noise Engine for Widget #9 (Ambient Vinyl Focus Disc)
       let audioCtx = null, noiseNode = null, gainNode = null, vinylPlaying = false;
       function toggleFocusNoise() {
@@ -559,26 +580,69 @@
         setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2300);
       }
 
-      async function syncWithCloud(dir) {
+      function unwrapCloudState(d) {
+        if (!d || typeof d !== 'object') return null;
+        const raw = d.state ? (typeof d.state === 'string' ? JSON.parse(d.state) : d.state) : d;
+        if (!raw || typeof raw !== 'object' || (!raw.todayBlocks && !raw.todayPulse && !raw.gymSplit)) return null;
+        return raw;
+      }
+
+      function applyCloudState(cloud) {
+        state = {
+          ...state,
+          ...cloud,
+          todayPulse: { ...state.todayPulse, ...(cloud.todayPulse || {}) },
+          vials: { ...state.vials, ...(cloud.vials || {}) },
+          heatmap: (Array.isArray(cloud.heatmap) && cloud.heatmap.length === 84) ? cloud.heatmap : state.heatmap,
+          todayBlocks: (Array.isArray(cloud.todayBlocks) && cloud.todayBlocks.length) ? cloud.todayBlocks : state.todayBlocks,
+          photoBaselineDate: cloud.photoBaselineDate || state.photoBaselineDate || '2026-12-09'
+        };
+        checkMidnightRollover();
+        saveState();
+        renderAll();
+      }
+
+      async function syncWithCloud(dir, silent = false) {
         const url = state.syncUrl || SHEET_SYNC_URL;
         const dot = document.getElementById('syncDot');
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
         try {
           if (dir === 'pull') {
-            const res = await fetch(url + '?action=get');
+            const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
             const d = await res.json();
-            if (d && d.state) {
-              state = { ...state, ...(typeof d.state === 'string' ? JSON.parse(d.state) : d.state) };
-              saveState(); renderAll(); toast('Pulled APEX_STATE');
+            const cloud = unwrapCloudState(d);
+            if (cloud) {
+              applyCloudState(cloud);
+              if (!silent) toast('Pulled latest APEX_STATE');
+            } else if (!silent) {
+              toast('Cloud state empty — kept local', 'warn');
             }
           } else {
-            await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ state: JSON.stringify(state), updatedAt: state.updatedAt }) });
-            toast('Synced to APEX_STATE!A1');
+            // Conflict guard: check if cloud has a newer timestamp from Jarvis before pushing
+            try {
+              const checkRes = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+              const checkData = await checkRes.json();
+              const cloud = unwrapCloudState(checkData);
+              if (cloud) {
+                const cloudTs = cloud.updatedAt ? Date.parse(cloud.updatedAt) : 0;
+                const localTs = state.updatedAt ? Date.parse(state.updatedAt) : 0;
+                if (cloudTs > localTs + 5000) {
+                  applyCloudState(cloud);
+                  if (!silent) toast('Cloud had newer Jarvis update — pulled safely!', 'warn');
+                  if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+                  return;
+                }
+              }
+            } catch (_) {}
+            state.updatedAt = new Date().toISOString();
+            saveState();
+            await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(state) });
+            if (!silent) toast('Synced to APEX_STATE!A1');
           }
           if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
         } catch (e) {
           if (dot) dot.className = 'w-2 h-2 rounded-full bg-zinc-400';
-          toast('Saved locally (live sync runs on GitHub Pages)', 'warn');
+          if (!silent) toast('Saved locally (live sync runs on GitHub Pages)', 'warn');
         }
       }
 
@@ -1002,26 +1066,52 @@
       }
 
       // Widget #6: Living Plasma Streak Flame inside Obsidian Glass Dome
-      function buildPlasmaDomeSVG(lit) {
+      function buildPlasmaDomeSVG(pctInput) {
+        const pct = Math.max(0, Math.min(100, Math.round(Number(pctInput) || 0)));
+        const r = 42;
+        const circ = 2 * Math.PI * r;
+        const dashOffset = circ * (1 - pct / 100);
+        // Inner glass sphere center (56,56), radius 34 => top=22, bottom=90
+        const fillY = 90 - (pct / 100) * 68;
+        const cTop = pct >= 100 ? '#ffffff' : pct >= 70 ? '#6ee7b7' : '#7dd3fc';
+        const cBot = pct >= 100 ? '#cbd5e1' : pct >= 70 ? '#059669' : '#0284c7';
+        const glow = pct >= 100 ? 'rgba(255,255,255,0.55)' : pct >= 70 ? 'rgba(52,211,153,0.45)' : 'rgba(56,189,248,0.38)';
         return `
-          <svg viewBox="0 0 110 126" class="w-[88px] h-[100px] shrink-0">
+          <svg viewBox="0 0 112 112" class="w-[92px] h-[92px] shrink-0" aria-label="Day completion ${pct}%">
             <defs>
-              <radialGradient id="flameG" cx="50%" cy="72%" r="55%">
-                <stop offset="0%" stop-color="#ffffff" />
-                <stop offset="55%" stop-color="${lit ? '#e2e8f0' : '#52525b'}" />
-                <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+              <clipPath id="dayOrbClip">
+                <circle cx="56" cy="56" r="34" />
+              </clipPath>
+              <linearGradient id="dayLiqGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${cTop}" stop-opacity="0.95" />
+                <stop offset="100%" stop-color="${cBot}" stop-opacity="0.72" />
+              </linearGradient>
+              <radialGradient id="dayGlassShade" cx="35%" cy="28%" r="65%">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.22)" />
+                <stop offset="55%" stop-color="rgba(255,255,255,0.03)" />
+                <stop offset="100%" stop-color="rgba(0,0,0,0.42)" />
               </radialGradient>
             </defs>
-            <!-- Glass Dome -->
-            <path d="M18 104 L18 52 A37 37 0 0 1 92 52 L92 104 Z" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.26)" stroke-width="1.5" />
-            <rect x="12" y="104" width="86" height="10" rx="5" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.3)" />
-            <!-- Flickering Plasma Flame -->
-            <g class="${lit ? 'anim-flame' : 'opacity-30'}">
-              <circle cx="55" cy="74" r="28" fill="url(#flameG)" opacity="0.45" />
-              <path d="M55 32 C68 52, 74 68, 68 84 C64 94, 46 94, 42 84 C36 68, 42 52, 55 32 Z" fill="#ffffff" />
-              <path d="M55 54 C62 66, 63 76, 59 84 C57 88, 53 88, 51 84 C47 76, 48 66, 55 54 Z" fill="#09090d" opacity="0.28" />
+            <!-- Outer precision track & progress arc -->
+            <circle cx="56" cy="56" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3" />
+            <circle cx="56" cy="56" r="${r}" fill="none" stroke="${cTop}" stroke-width="3.2"
+              stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}"
+              transform="rotate(-90 56 56)" style="filter: drop-shadow(0 0 6px ${glow}); transition: stroke-dashoffset 0.5s ease;" />
+            <!-- Obsidian inner orb base -->
+            <circle cx="56" cy="56" r="34" fill="rgba(12,12,18,0.9)" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" />
+            <!-- Rising liquid fill clipped to sphere -->
+            <g clip-path="url(#dayOrbClip)">
+              ${pct > 0 ? `
+                <path class="anim-wave" d="M 10 ${fillY} Q 33 ${fillY - 5}, 56 ${fillY} T 102 ${fillY} T 148 ${fillY} L 148 96 L 10 96 Z" fill="url(#dayLiqGrad)" />
+                <path d="M 10 ${fillY + 3} Q 36 ${fillY + 7}, 62 ${fillY + 2} T 112 ${fillY + 3} L 112 96 L 10 96 Z" fill="${cTop}" opacity="0.25" />
+              ` : ''}
+              <circle cx="56" cy="56" r="34" fill="url(#dayGlassShade)" />
             </g>
-            <path d="M26 48 A29 29 0 0 1 42 26" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round" />
+            <!-- Specular glass rim highlight -->
+            <path d="M 33 38 A 28 28 0 0 1 54 25" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round" />
+            <!-- Center live percentage -->
+            <text x="56" y="60" text-anchor="middle" class="font-dot" font-size="18" fill="#ffffff" style="filter: drop-shadow(0 1px 4px rgba(0,0,0,0.85));">${pct}%</text>
+            <text x="56" y="72" text-anchor="middle" font-size="7.5" letter-spacing="1.2" fill="rgba(255,255,255,0.7)" font-family="ui-monospace, monospace">DAY</text>
           </svg>
         `;
       }
@@ -1224,26 +1314,159 @@
       // =========================================================================
       // VIEW 1: TODAY — SPACIOUS 2-COLUMN OBSIDIAN BENTO (Zero Clutter!)
       // =========================================================================
+function computeStreakStats(heatmap) {
+        let cur = 0;
+        let idx = heatmap.length - 1;
+        if (heatmap[idx] < 4) idx--;
+        while (idx >= 0 && heatmap[idx] >= 4) { cur++; idx--; }
+        let best = 0, run = 0;
+        for (let i = 0; i < heatmap.length; i++) {
+          if (heatmap[i] >= 4) { run++; if (run > best) best = run; } else { run = 0; }
+        }
+        const total = heatmap.filter(v => v >= 4).length;
+        const missedYesterday = heatmap[82] < 4 && heatmap[81] >= 4;
+        return {
+          current: Math.max(cur, state.streakDays || 0),
+          best: Math.max(best, state.bestStreak || 0, cur, state.streakDays || 0),
+          total,
+          missedYesterday
+        };
+      }
+
+      function getLocalDateStr(d = new Date()) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function checkMidnightRollover() {
+        const todayStr = getLocalDateStr();
+        if (!state.lastActiveDate) {
+          state.lastActiveDate = todayStr;
+          return false;
+        }
+        if (state.lastActiveDate === todayStr) return false;
+        const prev = new Date(state.lastActiveDate + 'T00:00:00');
+        const curr = new Date(todayStr + 'T00:00:00');
+        const diffDays = Math.floor((curr - prev) / 86400000);
+        if (diffDays <= 0) return false;
+
+        // Shift 84-day heatmap forward by diffDays
+        const shift = Math.min(84, diffDays);
+        if (!Array.isArray(state.heatmap) || state.heatmap.length !== 84) state.heatmap = makeDefaultHeatmap();
+        for (let i = 0; i < shift; i++) {
+          state.heatmap.shift();
+          state.heatmap.push(0);
+        }
+
+        // Recompute real streak after rollover
+        const st = computeStreakStats(state.heatmap);
+        state.streakDays = st.current;
+        state.bestStreak = Math.max(state.bestStreak || 0, st.best);
+
+        // Reset daily ephemeral counters cleanly for the new day (preserving weightHistory, PRs, goals, habits)
+        state.todayPulse.waterL = 0;
+        state.todayPulse.protein = 0;
+        state.todayPulse.calories = 0;
+        state.todayPulse.steps = 0;
+        state.pushupRepsToday = 0;
+        state.vials = { whey: false, creatine: false };
+        state.morningSun = false;
+        state.floorMode = false;
+        state.selectedGymDay = (new Date().getDay() + 6) % 7;
+        if (Array.isArray(state.gymSplit)) {
+          state.gymSplit.forEach(day => {
+            if (Array.isArray(day.exercises)) {
+              day.exercises.forEach(ex => {
+                if (Array.isArray(ex.sets)) ex.sets = ex.sets.map(() => false);
+              });
+            }
+          });
+        }
+        state.lastActiveDate = todayStr;
+        state.updatedAt = new Date().toISOString();
+        saveState();
+        return true;
+      }
+
+      function getPhotoMilestoneInfo() {
+        const base = new Date((state.photoBaselineDate || '2026-12-09') + 'T00:00:00');
+        const now = new Date();
+        const diffDays = Math.max(1, Math.floor((now - base) / 86400000) + 1);
+        const nextMilestone = Math.ceil(diffDays / 30) * 30;
+        const daysLeft = Math.max(0, nextMilestone - diffDays);
+        return { dayNum: diffDays, nextMilestone, daysLeft };
+      }
+
       function renderTodayView() {
         const m = getMetrics();
         state.heatmap[83] = m.overallPct >= 100 ? 4 : 0;
+        const st = computeStreakStats(state.heatmap);
+        const pm = getPhotoMilestoneInfo();
         const sq = state.todayPulse.sleep >= 8.5 ? { l: 'Great', c: 'text-emerald-300 bg-emerald-500/15 border-emerald-400/35' } : state.todayPulse.sleep >= 7 ? { l: 'Good', c: 'text-sky-200 bg-sky-400/15 border-sky-300/35' } : { l: 'Fair', c: 'text-amber-200 bg-amber-400/15 border-amber-300/35' };
-        const activeDays = state.heatmap.filter(v => v > 0).length;
 
         return `
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-            <!-- CARD 1: TODAY'S FLEXIBLE CHECKLIST (Zero Rigid Timestamps) -->
+            <!-- HERO CARD 1: DAY COMPLETION ORB + STREAK + 84-DAY HEATMAP -->
+            <section class="glass-card p-6 lg:col-span-2 flex flex-col gap-5">
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                  <div class="shrink-0" title="Today's day completion">
+                    ${buildPlasmaDomeSVG(m.overallPct)}
+                  </div>
+                  <div>
+                    <div class="flex items-baseline gap-2.5 flex-wrap">
+                      <span class="font-dot text-4xl text-white leading-none">${st.current}</span>
+                      <span class="text-sm font-bold uppercase tracking-wider text-zinc-300">Day Streak</span>
+                    </div>
+                    <div class="flex items-center gap-3 mt-1.5 text-xs text-zinc-400 font-mono-tech flex-wrap">
+                      <span>Best: <strong class="text-white">${st.best}d</strong></span>
+                      <span>·</span>
+                      <span>Done: <strong class="text-white">${st.total}/84</strong></span>
+                      <span>·</span>
+                      <span>Photo check-in: <strong class="text-sky-300">Day ${pm.dayNum}</strong> (${pm.daysLeft}d left)</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4">
+                  ${buildDayRingsSVG(m)}
+                </div>
+              </div>
+
+              <!-- 84-DAY HEATMAP (AUTO-LIT ONLY AT 100%) -->
+              <div>
+                <div class="grid gap-1.5" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+                  ${state.heatmap.map((lvl, idx) => {
+                    const done = lvl >= 4;
+                    const isToday = idx === 83;
+                    const bg = done
+                      ? 'bg-white border-white shadow-[0_0_12px_rgba(255,255,255,0.75)]'
+                      : isToday
+                        ? 'bg-white/[0.10] border-sky-300/70 ring-1 ring-sky-300/50'
+                        : 'bg-white/[0.04] border-white/[0.07]';
+                    return `<div class="aspect-square rounded-[5px] border transition ${bg}" title="${isToday ? 'Today · ' + m.overallPct + '%' : 'Day ' + (idx + 1) + ' · ' + (done ? '100%' : 'Incomplete')}"></div>`;
+                  }).join('')}
+                </div>
+                <div class="flex items-center justify-between text-[11px] font-mono-tech text-zinc-500 mt-2">
+                  <span>Last 84 days</span>
+                  <span>Today: <strong class="text-white">${m.overallPct}%</strong></span>
+                </div>
+              </div>
+            </section>
+
+            <!-- CARD 2: TODAY'S FLEXIBLE CHECKLIST (Zero Rigid Timestamps) -->
             <section class="glass-card p-6 flex flex-col justify-between gap-4">
               <div>
                 <div class="flex items-center justify-between mb-4">
                   <div>
-                    <h2 class="text-base font-bold text-white">Today</h2>
+                    <h2 class="text-base font-bold text-white">Today's Missions</h2>
                   </div>
                   <button id="addMissionInlineBtn" class="px-3.5 py-1.5 rounded-full pill-white text-xs">+ Item</button>
                 </div>
 
-                ${state.floorMode ? `<div class="mb-3 px-4 py-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-xs text-amber-200 flex justify-between"><span>Light Day: 15m study · 20m movement · 9h sleep</span><button id="exitFloorBtn" class="underline font-bold">Exit</button></div>` : ''}
+                ${state.floorMode ? `<div class="mb-3 px-4 py-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-xs text-amber-200 flex justify-between"><span>Light Day: 15m workout · 1 recall block · 9h sleep</span><button id="exitFloorBtn" class="underline font-bold">Exit</button></div>` : ''}
 
                 <div class="space-y-2.5">
                   ${state.todayBlocks.map(b => `
@@ -1262,11 +1485,9 @@
                   `).join('')}
                 </div>
               </div>
-
-
             </section>
 
-            <!-- CARD 2: DRAGGABLE SLEEP ARC (Screenshot 1) -->
+            <!-- CARD 3: SLEEP & CIRCADIAN ANCHOR -->
             <section class="glass-card p-6 flex flex-col justify-between">
               <div class="flex items-center justify-between mb-1">
                 <div class="flex items-center gap-2.5">
@@ -1293,14 +1514,14 @@
               </div>
             </section>
 
-            <!-- CARD 3: LIQUID HYDRATION & PROTEIN LAB (Water Tumbler + Widget #2 Protein Shaker!) -->
+            <!-- CARD 4: WATER, PROTEIN & STEPS -->
             <section class="glass-card p-6 flex flex-col justify-between gap-5">
               <div class="flex items-center justify-between">
-                <h2 class="text-base font-bold text-white">Water & Protein</h2>
+                <h2 class="text-base font-bold text-white">Fuel & Steps</h2>
+                <button id="jumpGymBtn" class="px-3 py-1 rounded-full pill-frost text-xs">Gym →</button>
               </div>
 
               <div class="grid grid-cols-2 gap-4 items-center">
-                <!-- Water Glass (Add / Subtract / Exact Edit) -->
                 <div class="flex flex-col items-center gap-3 p-3.5 rounded-3xl bg-white/[0.03] border border-white/[0.07]">
                   ${buildWaterGlassSVG(state.todayPulse.waterL)}
                   <div class="text-center">
@@ -1313,7 +1534,6 @@
                   </div>
                 </div>
 
-                <!-- Protein Muscle (Add / Subtract / Exact Edit) -->
                 <div class="flex flex-col items-center gap-3 p-3.5 rounded-3xl bg-white/[0.03] border border-white/[0.07]">
                   ${buildMuscleProteinSVG(state.todayPulse.protein)}
                   <div class="text-center">
@@ -1327,8 +1547,7 @@
                 </div>
               </div>
 
-              <!-- Creatine & Whey Glass Micro-Vials -->
-              <div class="grid grid-cols-2 gap-3 pt-1">
+              <div class="grid grid-cols-2 gap-3">
                 <button id="toggleVialWhey" class="flex items-center gap-3 px-3.5 py-2 rounded-2xl border transition ${state.vials.whey ? 'bg-white/[0.07] border-white/25' : 'bg-white/[0.02] border-white/[0.07] opacity-65'}">
                   ${buildVialSVG(state.vials.whey, '#d1fae5', '#10b981')}
                   <div class="text-left">
@@ -1344,62 +1563,14 @@
                   </div>
                 </button>
               </div>
-            </section>
 
-            <!-- CARD 4: WIDGET #1 — 84-DAY GLOWING LED CONSISTENCY HEATMAP -->
-            <section class="glass-card p-6 flex flex-col justify-between gap-4">
-              <div class="flex items-center justify-between">
-                <div>
-                  <h2 class="text-base font-bold text-white">Consistency</h2>
-                  <p class="text-xs text-zinc-500 mt-0.5">Auto-lights only at 100% day completion</p>
-                </div>
-                <span class="font-dot text-lg text-white">${activeDays}d</span>
-              </div>
-
-              <div class="grid grid-cols-12 gap-1.5 py-1">
-                ${state.heatmap.map((lvl, idx) => {
-                  const done = lvl >= 4;
-                  const bg = done ? 'bg-white border-white shadow-[0_0_12px_rgba(255,255,255,0.7)]' : 'bg-white/[0.05] border-white/[0.07]';
-                  return `<div class="aspect-square rounded-[6px] border transition ${bg}" title="Day ${idx + 1} · ${done ? '100% Complete' : 'Incomplete'}"></div>`;
-                }).join('')}
-              </div>
-
-              <div class="flex items-center justify-between text-[11px] font-mono-tech text-zinc-400">
-                <span>Less</span>
-                <div class="flex items-center gap-1.5">
-                  <span class="w-3 h-3 rounded bg-white/[0.06]"></span>
-                  <span class="w-3 h-3 rounded bg-white/25"></span>
-                  <span class="w-3 h-3 rounded bg-white/60"></span>
-                  <span class="w-3 h-3 rounded bg-white shadow-[0_0_8px_#ffffff]"></span>
-                </div>
-                <span>More</span>
-              </div>
-            </section>
-
-            <!-- CARD 5: WIDGET #6 (PLASMA STREAK DOME) + WIDGET #4 (10K STEPS ORBIT) -->
-            <section class="glass-card p-6 flex flex-col justify-between gap-5">
-              <div class="flex items-center justify-between gap-4">
-                <div class="flex items-center gap-4">
-                  <button id="toggleFlameBtn" class="cursor-pointer transition hover:scale-105" title="Tap to ignite today's flame">
-                    ${buildPlasmaDomeSVG(state.flameLitToday)}
-                  </button>
-                  <div>
-                    <div class="font-dot text-3xl text-white">${state.streakDays}</div>
-                    <div class="text-sm font-semibold text-white">Streak</div>
-                    <div class="text-xs text-zinc-500 mt-0.5">${state.flameLitToday ? 'Active today' : 'Tap to light'}</div>
-                  </div>
-                </div>
-                ${buildDayRingsSVG(m)}
-              </div>
-
-              <div class="pt-4 border-t border-white/[0.09] flex items-center justify-between gap-4">
+              <div class="pt-3 border-t border-white/[0.09] flex items-center justify-between gap-4">
                 ${buildStepsOrbitSVG(state.todayPulse.steps)}
                 <div class="flex flex-col items-end gap-2">
                   <div class="text-xs text-zinc-500">Steps</div>
                   <div class="flex gap-2">
                     <button id="homeSubSteps1k" class="px-2.5 py-1.5 rounded-full pill-frost text-xs">−1k</button>
                     <button id="homeAddSteps1k" class="px-3.5 py-1.5 rounded-full pill-white text-xs">+1,000</button>
-                    <button id="jumpGymBtn" class="px-3.5 py-1.5 rounded-full pill-frost text-xs">Gym →</button>
                   </div>
                 </div>
               </div>
@@ -1942,7 +2113,7 @@
               <button id="btnPullCloud" class="py-2.5 rounded-full pill-frost text-xs font-semibold">Pull from Sheet</button>
               <button id="btnPushCloud" class="py-2.5 rounded-full pill-white text-xs">Push to Sheet</button>
             </div>
-            <button id="btnResetDefault" class="w-full py-2 rounded-full pill-frost text-xs text-red-300">Reset to Dec 15 Defaults</button>
+            <button id="btnResetDefault" class="w-full py-2 rounded-full pill-frost text-xs text-red-300">Reset Local Cache</button>
           </div>
         `, () => {
           document.getElementById('setSyncUrl').addEventListener('change', e => { state.syncUrl = e.target.value.trim(); saveState(); });
@@ -1982,6 +2153,16 @@
         if (sm) sm.addEventListener('click', () => { state.todayPulse.sleep = Math.max(3, +(state.todayPulse.sleep - 0.5).toFixed(1)); saveState(); renderAll(); });
         if (sp) sp.addEventListener('click', () => { state.todayPulse.sleep = Math.min(11, +(state.todayPulse.sleep + 0.5).toFixed(1)); saveState(); renderAll(); });
 
+        const ewe = document.getElementById('editWaterExact');
+        if (ewe) ewe.addEventListener('click', () => {
+          const v = prompt('Set today\'s water (L):', state.todayPulse.waterL.toFixed(2));
+          if (v !== null && !isNaN(parseFloat(v))) { state.todayPulse.waterL = Math.max(0, Math.min(8, parseFloat(v))); saveState(); renderAll(); toast(`Water set to ${state.todayPulse.waterL.toFixed(2)}L`); }
+        });
+        const epe = document.getElementById('editProtExact');
+        if (epe) epe.addEventListener('click', () => {
+          const v = prompt('Set today\'s protein (g):', String(state.todayPulse.protein));
+          if (v !== null && !isNaN(parseInt(v, 10))) { state.todayPulse.protein = Math.max(0, Math.min(300, parseInt(v, 10))); saveState(); renderAll(); toast(`Protein set to ${state.todayPulse.protein}g`); }
+        });
         const w250 = document.getElementById('addWater250'), w500 = document.getElementById('addWater500');
         if (w250) w250.addEventListener('click', () => { state.todayPulse.waterL = Math.min(5, +(state.todayPulse.waterL + 0.25).toFixed(2)); saveState(); renderAll(); });
         if (w500) w500.addEventListener('click', () => { state.todayPulse.waterL = Math.min(5, +(state.todayPulse.waterL + 0.5).toFixed(2)); saveState(); renderAll(); });
@@ -1992,9 +2173,7 @@
 
 
         // Plasma Dome (#6), Steps (#4), Vinyl (#9), Breath (#3)
-        const tf = document.getElementById('toggleFlameBtn');
-        if (tf) tf.addEventListener('click', () => { state.flameLitToday = !state.flameLitToday; state.streakDays += state.flameLitToday ? 1 : -1; saveState(); renderAll(); });
-        const hs = document.getElementById('homeAddSteps1k');
+const hs = document.getElementById('homeAddSteps1k');
         if (hs) hs.addEventListener('click', () => { state.todayPulse.steps += 1000; saveState(); renderAll(); toast('+1,000 steps'); });
         const jg = document.getElementById('jumpGymBtn');
         if (jg) jg.addEventListener('click', () => { state.activeView = 'gym'; renderAll(); });
@@ -2015,6 +2194,11 @@
         if (pp) pp.addEventListener('click', () => { state.pushupRepsToday += 1; saveState(); renderAll(); });
         const pset = document.getElementById('pushupSetBtn');
         if (pset) pset.addEventListener('click', () => { state.pushupRepsToday += 14; saveState(); renderAll(); toast('+14 Incline Push-Ups'); });
+        const eke = document.getElementById('editKcalExact');
+        if (eke) eke.addEventListener('click', () => {
+          const v = prompt('Set today\'s calories (kcal):', String(state.todayPulse.calories || 0));
+          if (v !== null && !isNaN(parseInt(v, 10))) { state.todayPulse.calories = Math.max(0, Math.min(6000, parseInt(v, 10))); saveState(); renderAll(); toast(`Calories set to ${state.todayPulse.calories} kcal`); }
+        });
         const ak = document.getElementById('addKcal200'), sk = document.getElementById('subKcal200');
         if (ak) ak.addEventListener('click', () => { state.todayPulse.calories += 200; saveState(); renderAll(); });
         if (sk) sk.addEventListener('click', () => { state.todayPulse.calories = Math.max(0, state.todayPulse.calories - 200); saveState(); renderAll(); });
@@ -2058,7 +2242,7 @@
         if (mf) mf.addEventListener('submit', e => {
           e.preventDefault();
           const t = document.getElementById('mistakeTopic').value.trim(); if (!t) return;
-          state.mistakes.unshift({ id: 'ERR-' + (state.mistakes.length + 1), subject: 'CBSE', topic: t, note: 'Logged via 4-Step Engine', cleared: false });
+          state.mistakes.unshift({ id: 'ERR-' + (state.mistakes.length + 1), subject: 'CBSE', topic: t, note: 'Logged manually', cleared: false });
           saveState(); renderAll();
         });
 
@@ -2411,11 +2595,14 @@
       }
 
       function renderAll() {
+        const lhd = document.getElementById('liveHeaderDate');
+        if (lhd) lhd.textContent = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
         renderNav();
         const m = getMetrics();
         state.heatmap[83] = m.overallPct >= 100 ? 4 : 0;
         const hb = document.getElementById('heroPctBadge'); hb.innerHTML = `${m.overallPct}<span class="text-base text-zinc-400">%</span>`; hb.title = `Day Completion: To-Do ${m.planPct}% (40%) · Diet & Gym ${m.dietGymPct}% (30%) · Studies ${m.studyPct}% (30%)`;
-        const fx = FLIP_EXAMS[state.flipExamIdx % FLIP_EXAMS.length];
+        const liveExams = getLiveFlipExams();
+        const fx = liveExams[state.flipExamIdx % liveExams.length];
         document.getElementById('flipDaysVal').textContent = fx.days;
         document.getElementById('flipExamName').textContent = fx.name;
         document.getElementById('flipExamSub').textContent = fx.sub;
@@ -2432,7 +2619,7 @@
         if (window.lucide) lucide.createIcons();
       }
 
-      document.getElementById('cycleFlipExamBtn').addEventListener('click', () => { state.flipExamIdx = (state.flipExamIdx + 1) % FLIP_EXAMS.length; renderAll(); });
+      document.getElementById('cycleFlipExamBtn').addEventListener('click', () => { state.flipExamIdx = (state.flipExamIdx + 1) % getLiveFlipExams().length; renderAll(); });
       document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
       document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
       document.getElementById('closeModalBtn').addEventListener('click', closeModal);
@@ -2441,6 +2628,11 @@
       document.getElementById('syncBtnSidebar').addEventListener('click', () => syncWithCloud('push'));
 
       renderAll();
+      // Auto-pull live APEX_STATE from Master Google Sheet on load & whenever app resumes
+      setTimeout(() => syncWithCloud('pull', true), 250);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') syncWithCloud('pull', true);
+      });
     })();
   </script>
 </body>
