@@ -1,4 +1,4 @@
-const CACHE_NAME = 'apex-os-v30';
+const CACHE_NAME = 'apex-os-v31';
 const PRECACHE_URLS = [
   './',
   './index.html',

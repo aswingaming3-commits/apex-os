@@ -246,7 +246,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'apex_life_os_clean_v30';
+      const STORAGE_KEY = 'apex_life_os_clean_v31';
       const SHEET_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxtIt6IfG6TsD1LpyJzUAUecfhtltR2HZw4LnVnilCrhuJi8BJHJFIJYMGwL-7eOrYa/exec';
 
       const NAV_ITEMS = [
@@ -332,13 +332,7 @@
           { id: 'h_supp', name: '3.5L Water + 5g Creatine', days: [false, false, false, false, false, false, false] }
         ],
         heatmap: makeDefaultHeatmap(),
-        todayBlocks: [
-          { id: 'b_sci_chem', tag: 'Science', text: 'Chemistry Ch 1–4 — NCERT recall, equations & activities', cue: 'Before 11:15 AM paper', pillar: 'Academics', done: false },
-          { id: 'b_sci_phy', tag: 'Science', text: 'Physics Ch 9–12 — Formulas, sign conventions & diagrams', cue: 'Ray & circuit checks', pillar: 'Academics', done: false },
-          { id: 'b_sci_bio', tag: 'Science', text: 'Biology Ch 5–8, 13 — Core diagrams & NCERT keywords', cue: 'Zero paraphrasing', pillar: 'Academics', done: false },
-          { id: 'b_sci_rote', tag: 'Rote Lock', text: '1-Hr Rote Lock — Cover–Say–Draw drill', cue: 'Activities, equations & diagrams', pillar: 'Academics', done: false },
-          { id: 'b_sci_num', tag: 'Physics', text: '1-Hr Physics Numericals — Cold paper solving', cue: 'Timed 11:15 AM–2:15 PM paper + audit', pillar: 'Academics', done: false }
-        ],
+        todayBlocks: [{"id": "b1", "tag": "Science", "text": "Chemistry Ch 1–4 (30m each, 50m Carbon) — Clean Read + Voice Recall", "title": "Chemistry Ch 1–4 (30m each, 50m Carbon) — Clean Read + Voice Recall", "cue": "11:47 AM–2:07 PM", "time": "11:47 AM–2:07 PM", "pillar": "Academics (Science 086)", "done": false}, {"id": "b2", "tag": "Science", "text": "Physics Ch 9–12 (30m each) — Clean Read + Voice Recall", "title": "Physics Ch 9–12 (30m each) — Clean Read + Voice Recall", "cue": "2:27–4:27 PM", "time": "2:27–4:27 PM", "pillar": "Academics (Science 086)", "done": false}, {"id": "b3", "tag": "Science", "text": "Biology Ch 5 & Ch 6 (30m each) — Clean Read + Voice Recall", "title": "Biology Ch 5 & Ch 6 (30m each) — Clean Read + Voice Recall", "cue": "4:27–5:27 PM", "time": "4:27–5:27 PM", "pillar": "Academics (Science 086)", "done": false}, {"id": "b4", "tag": "Gym", "text": "Full 1-Hr Workout (65% V-Taper / 35% Neural Sprint)", "title": "Full 1-Hr Workout (65% V-Taper / 35% Neural Sprint)", "cue": "5:30–6:30 PM", "time": "5:30–6:30 PM", "pillar": "Athleticism", "done": false}, {"id": "b5", "tag": "Science", "text": "Biology Ch 7, 8, 13 (30m each) — Clean Read + Voice Recall", "title": "Biology Ch 7, 8, 13 (30m each) — Clean Read + Voice Recall", "cue": "6:45–8:15 PM", "time": "6:45–8:15 PM", "pillar": "Academics (Science 086)", "done": false}, {"id": "b6", "tag": "Science", "text": "1-Hr Rote Lock — Chemistry Equations, NCERT Activities & Bio/Ray Diagrams", "title": "1-Hr Rote Lock — Chemistry Equations, NCERT Activities & Bio/Ray Diagrams", "cue": "8:35–9:35 PM", "time": "8:35–9:35 PM", "pillar": "Academics (Science 086)", "done": false}, {"id": "b7", "tag": "Science", "text": "Physics Numericals (50m) + Mistake Notebook Cold Retest (20m) -> 11:00 PM Sleep Lock", "title": "Physics Numericals (50m) + Mistake Notebook Cold Retest (20m) -> 11:00 PM Sleep Lock", "cue": "9:35–10:45 PM", "time": "9:35–10:45 PM", "pillar": "Academics (Science 086)", "done": false}],
         quickTasks: [
           { id: 'qt_1', text: 'Clear SST-19 map error (Hirakud Dam, Odisha)', done: false, later: false },
           { id: 'qt_2', text: 'Prep Wed Dec 16 3-hr Science timed paper', done: false, later: false }
@@ -587,16 +581,79 @@
         return raw;
       }
 
+      function normalizeCloudBlocks(arr) {
+        if (!Array.isArray(arr) || !arr.length) return null;
+        return arr.map((b, i) => ({
+          id: b.id || ('b_' + i),
+          tag: b.tag || (/academ|science|math|sst|english|tamil/i.test(b.pillar || '') ? 'Study' : 'Task'),
+          text: b.text || b.title || 'Untitled',
+          title: b.title || b.text || 'Untitled',
+          cue: b.cue || b.time || '',
+          time: b.time || b.cue || '',
+          pillar: b.pillar || 'Academics',
+          done: !!b.done
+        }));
+      }
+
+      function normalizeCloudWeights(arr) {
+        if (!Array.isArray(arr) || !arr.length) return null;
+        return arr.map(w => {
+          const kg = Number(w.kg ?? w.weight);
+          let lbl = String(w.date || '');
+          if (/^\d{4}-\d{2}-\d{2}$/.test(lbl)) {
+            const dt = new Date(lbl + 'T00:00:00');
+            if (!isNaN(dt)) lbl = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          }
+          return isNaN(kg) ? null : { date: lbl, kg, weight: kg };
+        }).filter(Boolean);
+      }
+
+      function normalizeCloudMeasurements(m, fallback) {
+        if (!m) return fallback;
+        const src = Array.isArray(m) ? (m[m.length - 1] || {}) : m;
+        if (!src || typeof src !== 'object') return fallback;
+        return {
+          ...fallback,
+          waist: Number(src.waist ?? fallback.waist),
+          chest: Number(src.chest ?? fallback.chest),
+          shoulder: Number(src.shoulder ?? src.shoulders ?? fallback.shoulder),
+          biceps: Number(src.biceps ?? src.arms ?? fallback.biceps),
+          neck: Number(src.neck ?? fallback.neck),
+          height: Number(src.height ?? fallback.height)
+        };
+      }
+
       function applyCloudState(cloud) {
+        const normBlocks = normalizeCloudBlocks(cloud.todayBlocks);
+        const normWeights = normalizeCloudWeights(cloud.weightHistory);
+        const normMeas = normalizeCloudMeasurements(cloud.measurements, state.measurements);
+        // Only replace gymSplit if it matches our boolean-sets schema; otherwise keep rich Hevy UI split intact
+        const useCloudGym = Array.isArray(cloud.gymSplit) && cloud.gymSplit.length >= 7 &&
+          cloud.gymSplit[0] && Array.isArray(cloud.gymSplit[0].exercises) &&
+          cloud.gymSplit[0].exercises[0] && Array.isArray(cloud.gymSplit[0].exercises[0].sets) &&
+          typeof cloud.gymSplit[0].exercises[0].sets[0] === 'boolean';
+
+        const safeCloud = { ...cloud };
+        delete safeCloud.gymSplit;
+        delete safeCloud.measurements;
+        delete safeCloud.todayBlocks;
+        delete safeCloud.weightHistory;
+
         state = {
           ...state,
-          ...cloud,
+          ...safeCloud,
           todayPulse: { ...state.todayPulse, ...(cloud.todayPulse || {}) },
           vials: { ...state.vials, ...(cloud.vials || {}) },
+          todayBlocks: normBlocks || state.todayBlocks,
+          weightHistory: normWeights || state.weightHistory,
+          measurements: normMeas,
+          gymSplit: useCloudGym ? cloud.gymSplit : state.gymSplit,
           heatmap: (Array.isArray(cloud.heatmap) && cloud.heatmap.length === 84) ? cloud.heatmap : state.heatmap,
-          todayBlocks: (Array.isArray(cloud.todayBlocks) && cloud.todayBlocks.length) ? cloud.todayBlocks : state.todayBlocks,
           photoBaselineDate: cloud.photoBaselineDate || state.photoBaselineDate || '2026-12-09'
         };
+        if (typeof state.selectedGymDay !== 'number' || state.selectedGymDay < 0 || state.selectedGymDay >= state.gymSplit.length) {
+          state.selectedGymDay = (new Date().getDay() + 6) % 7;
+        }
         checkMidnightRollover();
         saveState();
         renderAll();
@@ -879,7 +936,7 @@
         const gymPct = Math.round((doneSets / totalSets) * 100);
         const dietGymPct = Math.round((waterPct + protPct + gymPct) / 3);
 
-        const studyTasks = state.todayBlocks.filter(b => b.pillar === 'Academics');
+        const studyTasks = state.todayBlocks.filter(b => /academ|study|science|math|sst|english|tamil/i.test(b.pillar || ''));
         const studyTotal = studyTasks.length || 1;
         const studyDone = studyTasks.filter(b => b.done).length;
         const studyPct = Math.round((studyDone / studyTotal) * 100);
@@ -1476,8 +1533,8 @@ function computeStreakStats(heatmap) {
                           ${b.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
                         </span>
                         <div class="min-w-0">
-                          <div class="text-sm font-medium truncate ${b.done ? 'line-through text-zinc-500' : 'text-white'}">${escapeHtml(b.text)}</div>
-                          ${b.cue ? `<div class="text-[11px] text-zinc-500 truncate mt-0.5">${escapeHtml(b.cue)}</div>` : ''}
+                          <div class="text-sm font-medium truncate ${b.done ? 'line-through text-zinc-500' : 'text-white'}">${escapeHtml(b.text || b.title || 'Untitled')}</div>
+                          ${(b.cue || b.time) ? `<div class="text-[11px] text-zinc-500 truncate mt-0.5">${escapeHtml(b.cue || b.time)}</div>` : ''}
                         </div>
                       </button>
                       <button class="delete-block p-1.5 rounded-xl text-zinc-500 hover:text-red-300" data-id="${b.id}" aria-label="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
