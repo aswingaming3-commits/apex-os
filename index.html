@@ -36,6 +36,7 @@
     .surface-subtle { background: #f4f4f5; border: 1px solid #e4e4e7; }
     .dark .surface-subtle { background: #18181b; border: 1px solid rgba(255, 255, 255, 0.06); }
     .tabular { font-variant-numeric: tabular-nums; }
+    .overflow-x-auto { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
     .tap { min-height: 44px; min-width: 44px; }
     .fade-in { animation: fadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1); }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
@@ -584,7 +585,7 @@
       if (w === 1) { end = '2027-01-04'; }
       else if (w === 52) { end = '2027-12-31'; }
       else { end = Utils.shiftDateKey(cur, 6); }
-      const phase = w <= 11 ? 'Phase 1 · Cut' : w <= 28 ? 'Phase 2 · Cut' : w <= 32 ? 'Maintenance' : 'Lean Bulk';
+      const phase = w <= 11 ? 'Phase 1 · Home Cut (8k steps)' : w <= 35 ? 'Phase 1 · Gym Deep Cut (10k steps)' : w <= 46 ? 'Phase 2 · V-Taper Mini-Bulk' : 'Phase 3 · Six-Pack Polish Cut';
       arr.push({
         id: 'W' + pad2(w),
         range: `${Utils.formatShortDate(cur)} – ${Utils.formatShortDate(end)}`,
@@ -604,12 +605,12 @@
     { id: 'M04', date: 'Apr 30', title: '63.4 kg · 34.3 in waist · 4–5 strict pull-ups · 5-day gym overload', done: false },
     { id: 'M05', date: 'May 31', title: '62.0 kg · 33.4 in waist · 5–6 strict pull-ups · Heat electrolytes', done: false },
     { id: 'M06', date: 'Jun 30', title: '60.4 kg · 32.4 in waist · 6–7 strict pull-ups · 20–25 floor push-ups', done: false },
-    { id: 'M07', date: 'Jul 31', title: 'CUT GATE: ~59.5 kg · ≤31.8–32.0 in (2 Sun) → 4-wk Maintenance (Jul 19–Aug 15)', done: false },
-    { id: 'M08', date: 'Aug 31', title: 'Hold ~60.2 kg · 31.8–32.0 in · Begin Clean Lean Bulk (+120–160 kcal) Aug 16', done: false },
-    { id: 'M09', date: 'Sep 30', title: '~61.0 kg · ≤32.0 in · 7–8 strict pull-ups · Upper-body gym PRs', done: false },
-    { id: 'M10', date: 'Oct 31', title: '~61.8 kg · ≤32.2 in · 8–9 strict pull-ups · Bench, Squat & RDL overload', done: false },
-    { id: 'M11', date: 'Nov 30', title: '~62.5 kg · ≤32.3 in · 9–10 strict pull-ups · Waist strictly <32.5 in', done: false },
-    { id: 'M12', date: 'Dec 31', title: 'FINAL BOSS: 62.5–63.5 kg · 32.0–32.5 in · 10–12 pull-ups · 35–40 push-ups · 60m 7.40–7.50s', done: false }
+    { id: 'M07', date: 'Jul 31', title: '~58.5–59.0 kg · ~31.3–31.6 in (~15% BF) · Mid-July safety check passed → continue cut', done: false },
+    { id: 'M08', date: 'Aug 31', title: 'DEEP CUT GATE: ~57.0–58.0 kg · ~30.5–31.0 in (~13–14% BF, top 4 abs) → start Sep mini-bulk', done: false },
+    { id: 'M09', date: 'Sep 30', title: '~58.5 kg · ≤31.2 in waist · 9–10 strict pull-ups · V-taper mini-bulk', done: false },
+    { id: 'M10', date: 'Oct 31', title: '~59.5 kg · ≤31.4 in waist · 10–11 strict pull-ups · Gym PR overload', done: false },
+    { id: 'M11', date: 'Nov 30', title: '~59.0 kg (mid mini-cut) · ≤31.0 in waist · Hold all gym strength PRs', done: false },
+    { id: 'M12', date: 'Dec 31', title: 'FINAL BOSS: 57.5–58.5 kg · 29.5–30.5 in · 44.5–45.5 in sh (~1.48+ V-taper) · 11.5–12.5% BF six-pack · 12–15 pull-ups · 35–40 push-ups · Bench 60–65 / Squat 80–85 / RDL 100–105 kg×5 · 60m 7.40–7.50s', done: false }
   ];
 
   // Phase 1: Home Classic 6-Day Split (Mon–Sun)
@@ -802,8 +803,8 @@
 
   const FUEL_PHASES = {
     cut: { label: 'Cut · 1,700 kcal', targetKcal: 1700, minKcal: 1650, maxKcal: 1750, floorKcal: 1600, minP: 115, maxP: 120 },
-    maint: { label: 'Maint · 2,100 kcal', targetKcal: 2100, minKcal: 2050, maxKcal: 2150, floorKcal: 1950, minP: 115, maxP: 120 },
-    bulk: { label: 'Bulk · 2,250 kcal', targetKcal: 2250, minKcal: 2200, maxKcal: 2350, floorKcal: 2100, minP: 115, maxP: 125 }
+    maint: { label: 'Maint · 2,200 kcal', targetKcal: 2200, minKcal: 2150, maxKcal: 2250, floorKcal: 2050, minP: 115, maxP: 120 },
+    bulk: { label: 'Mini-Bulk · 2,200 kcal', targetKcal: 2200, minKcal: 2150, maxKcal: 2250, floorKcal: 2100, minP: 115, maxP: 125 }
   };
 
   const FUEL_PRESETS = [
@@ -847,9 +848,9 @@
       },
       cbseTree: CBSE_SUBGOALS.map((x) => ({ ...x })),
       goals: [
-        { id: 'g_getfit', title: 'GET FIT — 2027 V-Taper', current: 0, target: 100, unit: '%', step: 1, color: 'emerald', completed: false, isTree: true, reward: 'New Streetwear Fit + Beach Photoshoot' },
+        { id: 'g_getfit', title: 'GET FIT — 2027 Six-Pack & V-Taper (12% BF)', current: 0, target: 100, unit: '%', step: 1, color: 'emerald', completed: false, isTree: true, reward: 'New Streetwear Fit + Beach Photoshoot' },
         { id: 'g_cbse', title: '500/500 Class 10 CBSE', current: 0, target: 100, unit: '%', step: 10, color: 'indigo', completed: false, isCbseTree: true, reward: 'Celebration Trip + Dream Tech Upgrade' },
-        { id: 'g_pullup', title: '10–12 Strict Pull-Ups', current: 0, target: 10, unit: 'reps', step: 1, color: 'amber', completed: false, reward: 'Weighted Dip Belt + Gym Chalk' },
+        { id: 'g_pullup', title: '12–15 Strict Pull-Ups', current: 0, target: 12, unit: 'reps', step: 1, color: 'amber', completed: false, reward: 'Weighted Dip Belt + Gym Chalk' },
         { id: 'g_sprint', title: '60m Sprint 7.45s', current: 0, target: 12, unit: 'sessions', step: 1, color: 'sky', completed: false, reward: 'Track Spikes / Running Shoes' }
       ],
       victories: [],
@@ -880,7 +881,7 @@
       recompEntries: [
         { date: '2026-12-09', weightKg: 67.7, waistIn: 38.0, chestIn: 37.0, shouldersIn: null, armsIn: 12.5, neckIn: 13.0, sprint60mSec: null, isBaseline: false },
         { date: '2026-12-27', weightKg: 69.0, waistIn: 38.0, chestIn: 37.0, shouldersIn: null, armsIn: 12.5, neckIn: 13.0, sprint60mSec: 8.02, isBaseline: false },
-        { date: '2027-01-01', weightKg: 68.65, waistIn: 38.0, chestIn: 37.5, shouldersIn: 43.0, armsIn: 12.8, neckIn: 13.0, sprint60mSec: null, isBaseline: true }
+        { date: '2027-01-01', weightKg: 68.65, waistIn: 38.0, chestIn: 37.5, shouldersIn: 43.0, armsIn: 12.8, neckIn: 13.0, thighIn: 24.5, sprint60mSec: null, isBaseline: true }
       ]
     };
   }
@@ -917,6 +918,24 @@
       if (existing && !existing.reward) existing.reward = dg.reward;
     });
     if (!Array.isArray(merged.recompEntries) || !merged.recompEntries.length) merged.recompEntries = def.recompEntries;
+    // Auto-upgrade GET FIT 12% BF roadmap labels & Jan 1 163.0 cm baseline while preserving all user progress/done flags
+    if (merged.getFitTree && Array.isArray(merged.getFitTree.monthly)) {
+      const doneM = new Map(merged.getFitTree.monthly.map((m) => [m.id, Boolean(m.done)]));
+      merged.getFitTree.monthly = MONTHLY_BOSS_QUESTS.map((m) => ({ ...m, done: Boolean(doneM.get(m.id)) }));
+    }
+    if (merged.getFitTree && Array.isArray(merged.getFitTree.weekly)) {
+      const doneW = new Map(merged.getFitTree.weekly.map((w) => [w.id, Boolean(w.done)]));
+      merged.getFitTree.weekly = def.getFitTree.weekly.map((w) => ({ ...w, done: Boolean(doneW.get(w.id)) }));
+    }
+    const gFit = merged.goals.find((x) => x.id === 'g_getfit');
+    if (gFit) gFit.title = 'GET FIT — 2027 Six-Pack & V-Taper (12% BF)';
+    const gPull = merged.goals.find((x) => x.id === 'g_pullup');
+    if (gPull) { gPull.title = '12–15 Strict Pull-Ups'; if (gPull.target < 12) gPull.target = 12; }
+    const jan1 = merged.recompEntries.find((r) => r.date === '2027-01-01');
+    if (jan1) {
+      if (jan1.thighIn == null) jan1.thighIn = 24.5;
+      if (jan1.shouldersIn == null) jan1.shouldersIn = 43.0;
+    }
     return merged;
   })();
 
@@ -930,11 +949,20 @@
     return state.dailyLogs[k];
   }
 
+  let autoSyncTimer = null;
+  function scheduleAutoSync() {
+    clearTimeout(autoSyncTimer);
+    autoSyncTimer = setTimeout(() => {
+      if (!isSyncing) pushToSheet({ silent: true });
+    }, 1500);
+  }
+
   function saveState(toastMsg = null) {
     state.updatedAt = Utils.nowISTISO();
     Utils.storage.set(STORAGE_KEY, state);
     setSyncBadge('local', 'Saved');
     if (toastMsg) Utils.toast(toastMsg, 'ok');
+    scheduleAutoSync();
   }
 
   function setSyncBadge(kind, label) {
@@ -1171,7 +1199,7 @@
     };
   }
 
-  async function pushToSheet() {
+  async function pushToSheet({ silent = false } = {}) {
     if (isSyncing) return false;
     isSyncing = true;
     setSyncBadge('syncing', 'Syncing');
@@ -1181,11 +1209,15 @@
       const payload = buildFlatSheetPayload();
       const res = await fetch(SYNC_URL, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl.signal });
       clearTimeout(t);
-      if (res.ok) { setSyncBadge('synced', 'Synced'); Utils.toast('Synced with Google Sheet', 'ok'); return true; }
+      if (res.ok) {
+        setSyncBadge('synced', 'Synced');
+        if (!silent) Utils.toast('Synced with Google Sheet', 'ok');
+        return true;
+      }
       throw new Error('HTTP ' + res.status);
     } catch (_) {
       setSyncBadge('offline', 'Local');
-      Utils.toast('Saved locally', 'warn');
+      if (!silent) Utils.toast('Saved locally', 'warn');
       return false;
     } finally {
       isSyncing = false;
@@ -1194,17 +1226,13 @@
 
   async function syncToSheet() {
     if (isSyncing) return;
-    // 2-way sync: pull newer Jarvis Sheet updates first; abort push if offline
+    // 2-way sync: pull newer Jarvis Sheet updates first (preserving local done checkmarks), then ALWAYS push merged state back!
     const pulled = await pullFromSheet({ silent: true, force: false });
     if (!pulled.ok) {
       Utils.toast('Offline — saved locally (skipped push)', 'warn');
       return;
     }
-    if (pulled.updated) {
-      Utils.toast('Pulled latest updates from Google Sheet', 'ok');
-      return;
-    }
-    await pushToSheet();
+    await pushToSheet({ silent: false });
   }
 
   /* ============================================================================
@@ -1878,7 +1906,10 @@
         </section>
 
         <section class="surface rounded-2xl p-6 space-y-4">
-          <h2 class="text-sm font-display font-bold">Log Measurements</h2>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-display font-bold">Log Measurements</h2>
+            <span class="text-[11px] font-semibold text-emerald-500 tabular leading-snug break-words max-w-full">163.0 cm (5'4.2") · ${(() => { const w = latest.waistIn ?? 38.0, n = latest.neckIn ?? 13.0, wt = latest.weightKg ?? 68.65, hIn = 64.1732; const bf = w > n ? +(86.010 * Math.log10(w - n) - 70.041 * Math.log10(hIn) + 36.76).toFixed(1) : 30.4; const whtr = (w / hIn).toFixed(3); const fm = (wt * bf / 100).toFixed(2); const lm = (wt - Number(fm)).toFixed(2); return `US Navy ${bf}% BF (${fm} kg fat / ${lm} kg lean) · WHtR ${whtr}`; })()} · TDEE ~2,200 kcal</span>
+          </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Weight (kg)</span><input id="bm-wt" type="number" inputmode="decimal" min="20" step="0.05" placeholder="${latest.weightKg ?? base.weightKg}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
             <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Waist (in)</span><input id="bm-wst" type="number" inputmode="decimal" min="15" step="0.1" placeholder="${latest.waistIn ?? base.waistIn}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
@@ -1886,14 +1917,15 @@
             <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Shoulders (in)</span><input id="bm-sh" type="number" inputmode="decimal" min="20" step="0.1" placeholder="${latest.shouldersIn ?? base.shouldersIn}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
             <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Arms (in)</span><input id="bm-ar" type="number" inputmode="decimal" min="6" step="0.1" placeholder="${latest.armsIn ?? base.armsIn}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
             <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Neck (in)</span><input id="bm-nk" type="number" min="8" step="0.1" placeholder="${latest.neckIn ?? 13.0}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
+            <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Right Thigh (in)</span><input id="bm-th" type="number" inputmode="decimal" min="12" step="0.1" placeholder="${latest.thighIn ?? 24.5}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
             <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">60m Sprint (s)</span><input id="bm-sp" type="number" min="5" step="0.01" placeholder="${latest.sprint60mSec ?? 8.02}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
           </div>
           <button data-act="save-body-measurements" type="button" class="tap px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs">Save</button>
         </section>
 
-        <section class="surface rounded-2xl p-5 space-y-3">
+        <section class="surface rounded-2xl p-5 space-y-3 overflow-hidden">
           <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">History</h2>
-          <div class="overflow-x-auto">
+          <div class="overflow-x-auto max-w-full">
             <table class="w-full text-left text-xs tabular">
               <thead class="text-zinc-600 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.07]">
                 <tr><th class="py-2 pr-3">Date</th><th class="py-2 px-2">Weight</th><th class="py-2 px-2">Waist</th><th class="py-2 px-2">Chest</th><th class="py-2 px-2">Shoulders</th><th class="py-2 px-2">Arms</th><th class="py-2 px-2">Neck</th><th class="py-2 pl-2">60m</th></tr>
@@ -1908,6 +1940,7 @@
                     <td class="py-2.5 px-2">${r.shouldersIn != null ? r.shouldersIn + ' in' : '—'}</td>
                     <td class="py-2.5 px-2">${r.armsIn != null ? r.armsIn + ' in' : '—'}</td>
                     <td class="py-2.5 px-2">${r.neckIn != null ? r.neckIn + ' in' : '—'}</td>
+                    <td class="py-2.5 px-2">${r.thighIn != null ? r.thighIn + ' in' : '—'}</td>
                     <td class="py-2.5 pl-2">${r.sprint60mSec != null ? r.sprint60mSec + 's' : '—'}</td>
                   </tr>
                 `).join('')}
@@ -2866,7 +2899,7 @@
       render();
     } else if (act === 'save-body-measurements') {
       const g = (id) => { const v = document.getElementById(id)?.value; return v !== undefined && v !== '' ? Utils.safeNum(v, null) : null; };
-      const rec = { date: getTodayKey(), weightKg: g('bm-wt'), waistIn: g('bm-wst'), chestIn: g('bm-ch'), shouldersIn: g('bm-sh'), armsIn: g('bm-ar'), neckIn: g('bm-nk'), sprint60mSec: g('bm-sp') };
+      const rec = { date: getTodayKey(), weightKg: g('bm-wt'), waistIn: g('bm-wst'), chestIn: g('bm-ch'), shouldersIn: g('bm-sh'), armsIn: g('bm-ar'), neckIn: g('bm-nk'), thighIn: g('bm-th'), sprint60mSec: g('bm-sp') };
       const vals = Object.values(rec).filter((v, i) => i > 0 && v !== null);
       if (vals.length === 0) return Utils.toast('Enter at least one value', 'err');
       if (vals.some((v) => v <= 0)) return Utils.toast('Values must be positive', 'err');
