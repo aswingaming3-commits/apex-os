@@ -980,7 +980,7 @@
     const dot = document.getElementById('sync-dot');
     const lbl = document.getElementById('sync-label');
     if (!dot || !lbl) return;
-    dot.className = 'h-1.5 w-1.5 rounded-full ' + (kind === 'synced' ? 'bg-emerald-400' : kind === 'syncing' ? 'bg-indigo-400 animate-pulse' : kind === 'offline' ? 'bg-amber-400' : 'bg-sky-400');
+    dot.className = 'h-1.5 w-1.5 rounded-full ' + (kind === 'synced' ? 'bg-emerald-400' : kind === 'syncing' ? 'bg-indigo-400 animate-pulse' : kind === 'error' ? 'bg-rose-500' : kind === 'offline' ? 'bg-amber-400' : 'bg-sky-400');
     lbl.textContent = label;
   }
 
@@ -1133,6 +1133,29 @@
       changed = true;
     }
 
+    // 5b. Union workoutHistory by session id (never lose local or remote gym logs)
+    if (Array.isArray(remote.workoutHistory) && remote.workoutHistory.length) {
+      const byId = new Map((state.workoutHistory || []).map((s) => [s.id, s]));
+      remote.workoutHistory.forEach((s) => {
+        if (s && s.id && !byId.has(s.id)) {
+          byId.set(s.id, s);
+          changed = true;
+        }
+      });
+      state.workoutHistory = Array.from(byId.values()).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    }
+
+    // 5c. Merge past dailyLogs if present
+    if (remote.dailyLogs && typeof remote.dailyLogs === 'object') {
+      const todayKey = getTodayKey();
+      Object.keys(remote.dailyLogs).forEach((dk) => {
+        if (!state.dailyLogs[dk] || (force && dk === todayKey)) {
+          state.dailyLogs[dk] = remote.dailyLogs[dk];
+          changed = true;
+        }
+      });
+    }
+
     // 6. Merge sleep logged today if available
     if (Number.isFinite(Number(remote.sleepLogged)) && Number(remote.sleepLogged) > 0) {
       const todayLog = getTodayLog();
@@ -1211,11 +1234,33 @@
     };
   }
 
+  async function verifySheetWrite(expectedUpdatedAt, expectedWorkouts) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 9000);
+      const sep = SYNC_URL.includes('?') ? '&' : '?';
+      const res = await fetch(SYNC_URL + sep + 'verify=' + Date.now(), { method: 'GET', redirect: 'follow', signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) return false;
+      const remote = await res.json();
+      const remoteMs = parseIsoMs(remote && remote.updatedAt);
+      const expMs = parseIsoMs(expectedUpdatedAt);
+      const remoteWorkouts = Array.isArray(remote && remote.workoutHistory) ? remote.workoutHistory.length : 0;
+      const timeOk = remote && (remote.updatedAt === expectedUpdatedAt || (remoteMs && expMs && remoteMs >= expMs));
+      const workoutsOk = remoteWorkouts >= expectedWorkouts;
+      return Boolean(timeOk && workoutsOk);
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function pushToSheet({ silent = false } = {}) {
     if (isSyncing) return false;
     isSyncing = true;
     setSyncBadge('syncing', 'Syncing');
-    const payloadStr = JSON.stringify(buildFlatSheetPayload());
+    const payloadObj = buildFlatSheetPayload();
+    const payloadStr = JSON.stringify(payloadObj);
+    const expectedWorkouts = Array.isArray(state.workoutHistory) ? state.workoutHistory.length : 0;
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 10000);
@@ -1227,14 +1272,23 @@
         signal: ctrl.signal
       });
       clearTimeout(t);
-      if (res.ok || res.type === 'opaque') {
-        setSyncBadge('synced', 'Synced');
-        if (!silent) Utils.toast('Synced with Google Sheet', 'ok');
-        return true;
+      if (res.ok) {
+        let ok = false;
+        try {
+          const data = await res.json();
+          ok = Boolean(data && data.ok === true);
+        } catch (_) {
+          ok = await verifySheetWrite(payloadObj.updatedAt, expectedWorkouts);
+        }
+        if (ok) {
+          setSyncBadge('synced', 'Synced');
+          if (!silent) Utils.toast('Verified sync to Google Sheet', 'ok');
+          return true;
+        }
       }
-      throw new Error('HTTP ' + res.status);
+      throw new Error('POST unverified');
     } catch (_) {
-      // Google Apps Script 302 redirects can fail CORS read even when POST succeeds; retry with simple no-cors POST
+      // Apps Script 302 redirect may block CORS read on POST: send no-cors POST, then MUST verify via GET read-back
       try {
         await fetch(SYNC_URL, {
           method: 'POST',
@@ -1242,12 +1296,19 @@
           headers: { 'Content-Type': 'text/plain' },
           body: payloadStr
         });
-        setSyncBadge('synced', 'Synced');
-        if (!silent) Utils.toast('Synced with Google Sheet', 'ok');
-        return true;
+        await new Promise((r) => setTimeout(r, 900));
+        const verified = await verifySheetWrite(payloadObj.updatedAt, expectedWorkouts);
+        if (verified) {
+          setSyncBadge('synced', 'Synced');
+          if (!silent) Utils.toast('Verified sync to Google Sheet', 'ok');
+          return true;
+        }
+        setSyncBadge('error', 'Sync Failed');
+        if (!silent) Utils.toast('Sheet did not confirm save — redeploy Apps Script v8', 'err');
+        return false;
       } catch (__) {
-        setSyncBadge('offline', 'Local');
-        if (!silent) Utils.toast('Saved locally', 'warn');
+        setSyncBadge('error', 'Sync Failed');
+        if (!silent) Utils.toast('Offline — saved locally only', 'err');
         return false;
       }
     } finally {
@@ -2914,9 +2975,15 @@
       const activePlanMap = state.fitPhase === 'p2' ? WORKOUT_PHASE2 : WORKOUT_PHASE1;
       const plan = activePlanMap[selectedFitDay] || { exercises: [], floor: [] };
       const isFloor = state.fitPhase === 'p1' && selectedFitDay !== 'bench' && day.workout.mode === 'floor';
-      const activeExIds = new Set(((isFloor && plan.floor.length) ? plan.floor : plan.exercises).map((x) => x.id));
+      const activeList = (isFloor && plan.floor.length) ? plan.floor : plan.exercises;
+      const exNameById = Object.fromEntries(activeList.map((x) => [x.id, x.name]));
+      const activeExIds = new Set(activeList.map((x) => x.id));
       const scoped = {};
-      Object.keys(day.workout.draftLogs || {}).forEach((id) => { if (activeExIds.has(id)) scoped[id] = day.workout.draftLogs[id]; });
+      Object.keys(day.workout.draftLogs || {}).forEach((id) => {
+        if (activeExIds.has(id)) {
+          scoped[id] = (day.workout.draftLogs[id] || []).map((st) => ({ ...st, name: exNameById[id] || id }));
+        }
+      });
       const prevPRs = Object.fromEntries(computePersonalRecords().map((p) => [p.id, p]));
       state.workoutHistory.push({ id: 'ws_' + Date.now(), date: getTodayKey(), dayKey: selectedFitDay, phase: state.fitPhase, mode: day.workout.mode, exercises: JSON.parse(JSON.stringify(scoped)) });
       const nextPRs = computePersonalRecords();
@@ -2924,7 +2991,9 @@
       day.workout.dayKey = selectedFitDay;
       day.workout.status = day.workout.mode === 'floor' ? 'Floor' : 'Done';
       if (newPRCount > 0) { FX.newPR(newPRCount); saveState(`Session saved · ${newPRCount} New PR!`); }
-      else { FX.workoutDone(); saveState('Session saved'); }
+      else { FX.workoutDone(); saveState('Session saved — syncing to Sheet...'); }
+      clearTimeout(autoSyncTimer);
+      pushToSheet({ silent: false });
       render();
     } else if (act === 'save-body-measurements') {
       const g = (id) => { const v = document.getElementById(id)?.value; return v !== undefined && v !== '' ? Utils.safeNum(v, null) : null; };

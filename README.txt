@@ -1,5 +1,14 @@
-APEX 2027 — Life OS (Full Audit & 2-Way Google Sheet Sync Fixed)
-1. Upload index.html and manifest.json to your GitHub Pages repo (aswingaming3-commits/apex-os).
-2. Hard-refresh the app on your phone once deployed.
-3. On startup (and whenever you return to the app), APEX automatically pulls Jarvis's latest To-Do list, SG1-SG10 progress, and verified Jan 1 Day 1 baseline from APEX_STATE!A1.
-4. Use Sync Sheet for smart 2-way sync, or Pull Sheet (in Review) to force-pull from Google Sheets anytime.
+APEX OS v4.8 — Verified Sheet Sync + Gym_Workout_Log Bridge
+===========================================================
+1. GitHub Pages Deploy:
+   - Upload index.html and manifest.json to your apex-os GitHub repo.
+2. Google Apps Script Deploy (REQUIRED for Gym_Workout_Log & verified sync):
+   - Open your Master Google Sheet -> Extensions -> Apps Script.
+   - Replace Code.gs with AppsScript_Code.txt.
+   - Click Deploy -> Manage deployments -> Edit (pencil) -> Version: New version -> Deploy.
+   - Confirm "Execute as: Me" and "Who has access: Anyone".
+3. Verification:
+   - Finish any workout in APEX OS. The top-right badge now ONLY turns green ("Synced")
+     after Google Sheet confirms the write; otherwise it turns red ("Sync Failed").
+   - Every logged set/rep is written to BOTH APEX_STATE!A1 (workoutHistory) and the
+     readable Gym_Workout_Log tab so Jarvis & Fitness Coach can read every rep live.

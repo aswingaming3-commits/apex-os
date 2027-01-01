@@ -1,19 +1,96 @@
-// APEX OS v7 — 2-Way Sync Bridge (Google Sheet APEX_STATE!A1 <-> Phone PWA)
+// APEX OS v8 — Verified 2-Way Sync Bridge + Readable Gym_Workout_Log Writer
 // Paste into Extensions -> Apps Script in your Master Google Sheet,
 // then click Deploy -> Manage deployments -> Edit (pencil) -> New version -> Deploy.
-// Make sure "Who has access" is set to "Anyone".
+// Make sure "Execute as: Me" and "Who has access: Anyone".
 
-const SHEET_NAME = 'APEX_STATE';
+const STATE_SHEET_NAME = 'APEX_STATE';
+const GYM_LOG_SHEET_NAME = 'Gym_Workout_Log';
 
-function getStateSheet_() {
+function getOrCreateSheet_(name) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(SHEET_NAME);
-  if (!sh) sh = ss.insertSheet(SHEET_NAME);
+  let sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
   return sh;
 }
 
+function unionByKey_(existingArr, incomingArr, keyField) {
+  const map = {};
+  (Array.isArray(existingArr) ? existingArr : []).forEach(function (item) {
+    if (item && item[keyField] !== undefined && item[keyField] !== null) {
+      map[String(item[keyField])] = item;
+    }
+  });
+  (Array.isArray(incomingArr) ? incomingArr : []).forEach(function (item) {
+    if (item && item[keyField] !== undefined && item[keyField] !== null) {
+      map[String(item[keyField])] = item;
+    }
+  });
+  return Object.keys(map).map(function (k) { return map[k]; });
+}
+
+function appendNewWorkoutsToLog_(workoutHistory, syncedAt) {
+  if (!Array.isArray(workoutHistory) || workoutHistory.length === 0) return 0;
+  const sh = getOrCreateSheet_(GYM_LOG_SHEET_NAME);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow([
+      'Session ID', 'Date', 'Split / Day', 'Phase', 'Mode',
+      'Exercise', 'Set #', 'Weight / Load', 'Reps', 'Done', 'Synced At'
+    ]);
+  }
+  const existingIds = {};
+  const lastRow = sh.getLastRow();
+  if (lastRow > 1) {
+    const idVals = sh.getRange(2, 1, lastRow - 1, 1).getValues();
+    idVals.forEach(function (r) {
+      if (r[0]) existingIds[String(r[0])] = true;
+    });
+  }
+
+  const rowsToAppend = [];
+  workoutHistory.forEach(function (sess) {
+    if (!sess || !sess.id || existingIds[String(sess.id)]) return;
+    const exercises = sess.exercises || {};
+    const exKeys = Object.keys(exercises);
+    if (exKeys.length === 0) {
+      rowsToAppend.push([
+        String(sess.id), sess.date || '', sess.dayKey || '', sess.phase || '',
+        sess.mode || 'full', '(No exercises logged)', '', '', '', '', syncedAt
+      ]);
+      return;
+    }
+    exKeys.forEach(function (exId) {
+      const sets = Array.isArray(exercises[exId]) ? exercises[exId] : [];
+      sets.forEach(function (st, idx) {
+        if (!st) return;
+        const wt = (st.wt !== undefined && st.wt !== null) ? st.wt : (st.kg !== undefined ? st.kg : '');
+        const reps = (st.reps !== undefined && st.reps !== null) ? st.reps : '';
+        const done = Boolean(st.done);
+        if (reps === '' && wt === '' && !done) return;
+        rowsToAppend.push([
+          String(sess.id),
+          sess.date || '',
+          sess.dayKey || '',
+          sess.phase || '',
+          sess.mode || 'full',
+          st.name || exId,
+          idx + 1,
+          wt,
+          reps,
+          done ? 'YES' : 'NO',
+          syncedAt
+        ]);
+      });
+    });
+  });
+
+  if (rowsToAppend.length > 0) {
+    sh.getRange(sh.getLastRow() + 1, 1, rowsToAppend.length, 11).setValues(rowsToAppend);
+  }
+  return rowsToAppend.length;
+}
+
 function doGet(e) {
-  const sh = getStateSheet_();
+  const sh = getOrCreateSheet_(STATE_SHEET_NAME);
   const raw = sh.getRange('A1').getValue() || '{}';
   return ContentService
     .createTextOutput(String(raw))
@@ -24,12 +101,46 @@ function doPost(e) {
   try {
     const body = e && e.postData && e.postData.contents ? e.postData.contents : '';
     if (!body) throw new Error('Empty payload');
-    const parsed = JSON.parse(body);
-    if (!parsed.updatedAt) parsed.updatedAt = new Date().toISOString();
-    const sh = getStateSheet_();
-    sh.getRange('A1').setValue(JSON.stringify(parsed));
+    const incoming = JSON.parse(body);
+    const sh = getOrCreateSheet_(STATE_SHEET_NAME);
+
+    let existing = {};
+    try {
+      const prevRaw = sh.getRange('A1').getValue();
+      if (prevRaw) existing = JSON.parse(String(prevRaw));
+    } catch (_) {
+      existing = {};
+    }
+
+    const merged = Object.assign({}, existing, incoming);
+    merged.updatedAt = incoming.updatedAt || new Date().toISOString();
+
+    // Preserve and union workoutHistory & recompEntries so no session or weigh-in is ever lost
+    if (Array.isArray(existing.workoutHistory) || Array.isArray(incoming.workoutHistory)) {
+      merged.workoutHistory = unionByKey_(existing.workoutHistory, incoming.workoutHistory, 'id');
+    }
+    if (Array.isArray(existing.recompEntries) || Array.isArray(incoming.recompEntries)) {
+      merged.recompEntries = unionByKey_(existing.recompEntries, incoming.recompEntries, 'date');
+      merged.recompEntries.sort(function (a, b) {
+        return String(a.date || '').localeCompare(String(b.date || ''));
+      });
+    }
+    if (existing.dailyLogs || incoming.dailyLogs) {
+      merged.dailyLogs = Object.assign({}, existing.dailyLogs || {}, incoming.dailyLogs || {});
+    }
+
+    sh.getRange('A1').setValue(JSON.stringify(merged));
+    sh.getRange('B1').setValue(merged.updatedAt);
+
+    const loggedRows = appendNewWorkoutsToLog_(merged.workoutHistory, merged.updatedAt);
+
     return ContentService
-      .createTextOutput(JSON.stringify({ ok: true, updatedAt: parsed.updatedAt }))
+      .createTextOutput(JSON.stringify({
+        ok: true,
+        updatedAt: merged.updatedAt,
+        workoutCount: Array.isArray(merged.workoutHistory) ? merged.workoutHistory.length : 0,
+        loggedRows: loggedRows
+      }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService
