@@ -46,6 +46,42 @@
     }
     .victory-pop { animation: victoryPop 420ms cubic-bezier(0.16, 1, 0.3, 1); }
     .ring-progress { transition: stroke-dashoffset 500ms cubic-bezier(0.22, 1, 0.36, 1); }
+    /* APEX Custom Micro-Animations & Celebration VFX */
+    @keyframes fxFloatUp {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.75); }
+      22% { opacity: 1; transform: translate(-50%, -10px) scale(1.06); }
+      100% { opacity: 0; transform: translate(-50%, -46px) scale(0.95); }
+    }
+    @keyframes fxRipple {
+      0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.25); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(2.8); }
+    }
+    @keyframes fxSpark {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2); }
+    }
+    @keyframes fxBannerDrop {
+      0% { opacity: 0; transform: translate(-50%, -28px) scale(0.92); }
+      14% { opacity: 1; transform: translate(-50%, 0) scale(1.02); }
+      24% { transform: translate(-50%, 0) scale(1); }
+      82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -18px) scale(0.96); }
+    }
+    @keyframes fxShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-4px); }
+      40% { transform: translateX(4px); }
+      60% { transform: translateX(-2px); }
+      80% { transform: translateX(2px); }
+    }
+    .fx-float { position: fixed; z-index: 70; pointer-events: none; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 11px; letter-spacing: 0.04em; padding: 4px 10px; border-radius: 999px; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,0.35); animation: fxFloatUp 860ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .fx-ripple { position: fixed; z-index: 65; pointer-events: none; width: 34px; height: 34px; border-radius: 999px; border: 2.5px solid currentColor; animation: fxRipple 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .fx-spark { position: fixed; z-index: 66; pointer-events: none; width: 6px; height: 6px; border-radius: 999px; animation: fxSpark 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .fx-banner { position: fixed; top: 70px; left: 50%; z-index: 75; pointer-events: none; padding: 10px 18px; border-radius: 16px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.04em; box-shadow: 0 18px 42px rgba(0,0,0,0.45); backdrop-filter: blur(14px); animation: fxBannerDrop 2100ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .fx-shake { animation: fxShake 320ms ease-in-out; }
+    @media (prefers-reduced-motion: reduce) {
+      .fx-float, .fx-ripple, .fx-spark, .fx-banner, .fx-shake { animation-duration: 1ms !important; }
+    }
   </style>
 </head>
 <body class="bg-zinc-50 text-zinc-900 dark:bg-[#09090b] dark:text-zinc-50 antialiased min-h-screen selection:bg-indigo-500/30">
@@ -70,7 +106,7 @@
       <div class="flex items-center gap-1 shrink-0">
         <button id="btn-sync-top" type="button" class="inline-flex items-center gap-1.5 px-2.5 min-h-[34px] rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors">
           <span id="sync-dot" class="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
-          <span id="sync-label" class="hidden sm:inline">Saved</span>
+          <span id="sync-label">Saved</span>
         </button>
         <button id="btn-theme" type="button" aria-label="Toggle theme" class="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors">
           <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
@@ -326,9 +362,128 @@
         this.tone(659.25, 0.36, 2.3, 0.10, 'sine');
         this.tone(783.99, 0.46, 2.5, 0.10, 'sine');
         this.tone(1046.5, 0.58, 2.8, 0.11, 'sine');
+      } else if (kind === 'tick') {
+        this.tone(660, 0, 0.14, 0.06, 'sine');
+        this.tone(990, 0.05, 0.18, 0.06, 'triangle');
       } else {
         this.tone(523.25, 0, 1.2, 0.08); this.tone(659.25, 0.14, 1.3, 0.08); this.tone(783.99, 0.28, 1.6, 0.08);
       }
+    }
+  };
+
+  /* ============================================================================
+   * 1B. EVENT-SPECIFIC MICRO-ANIMATION & VFX ENGINE (NON-BLOCKING GPU FX)
+   * ========================================================================== */
+  const FX = {
+    coords(el) {
+      if (el && typeof el.getBoundingClientRect === 'function') {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 || r.height > 0) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+      return { x: window.innerWidth / 2, y: window.innerHeight * 0.42 };
+    },
+    floatPill(el, text, cls) {
+      const { x, y } = this.coords(el);
+      const node = document.createElement('div');
+      node.className = `fx-float ${cls}`;
+      node.style.left = `${Math.max(76, Math.min(window.innerWidth - 76, x))}px`;
+      node.style.top = `${Math.max(64, y)}px`;
+      node.textContent = text;
+      document.body.appendChild(node);
+      setTimeout(() => node.remove(), 920);
+    },
+    ripple(el, color) {
+      const { x, y } = this.coords(el);
+      const node = document.createElement('div');
+      node.className = 'fx-ripple';
+      node.style.left = `${x}px`;
+      node.style.top = `${y}px`;
+      node.style.color = color;
+      document.body.appendChild(node);
+      setTimeout(() => node.remove(), 680);
+    },
+    sparks(el, colors, count = 8, radius = 44) {
+      const { x, y } = this.coords(el);
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() * 0.35);
+        const dist = radius * (0.65 + Math.random() * 0.55);
+        const dot = document.createElement('div');
+        dot.className = 'fx-spark';
+        dot.style.left = `${x}px`;
+        dot.style.top = `${y}px`;
+        dot.style.backgroundColor = colors[i % colors.length];
+        dot.style.setProperty('--dx', `${(Math.cos(ang) * dist).toFixed(1)}px`);
+        dot.style.setProperty('--dy', `${(Math.sin(ang) * dist).toFixed(1)}px`);
+        document.body.appendChild(dot);
+        setTimeout(() => dot.remove(), 620);
+      }
+    },
+    banner(text, cls, shake = false) {
+      document.querySelectorAll('.fx-banner').forEach((n) => n.remove());
+      const node = document.createElement('div');
+      node.className = `fx-banner ${cls}`;
+      node.textContent = text;
+      document.body.appendChild(node);
+      if (shake) {
+        const main = document.getElementById('app-root');
+        if (main) { main.classList.remove('fx-shake'); void main.offsetWidth; main.classList.add('fx-shake'); setTimeout(() => main.classList.remove('fx-shake'), 360); }
+      }
+      setTimeout(() => node.remove(), 2200);
+    },
+    todoDone(el, isSteps = false) {
+      Sound.play('tick');
+      if (isSteps) {
+        this.ripple(el, '#10b981');
+        this.sparks(el, ['#10b981', '#34d399', '#38bdf8'], 10, 52);
+        this.floatPill(el, '8,000+ STEPS · GET FIT ⚡', 'bg-emerald-500 text-zinc-950');
+      } else {
+        this.sparks(el, ['#10b981', '#6366f1', '#34d399'], 7, 38);
+        this.floatPill(el, 'DONE ✓', 'bg-emerald-500 text-zinc-950');
+      }
+    },
+    dayComplete() {
+      Sound.play('done');
+      fireConfettiBurst(true);
+      this.banner('⚡ 100% DAY CONQUERED', 'bg-emerald-500/95 text-zinc-950 border border-emerald-300');
+    },
+    setLocked(el) {
+      Sound.play('tick');
+      this.ripple(el, '#10b981');
+      this.sparks(el, ['#10b981', '#14b8a6', '#f59e0b'], 8, 42);
+      this.floatPill(el, 'SET LOCKED 💪', 'bg-emerald-500 text-zinc-950');
+    },
+    newPR(count) {
+      Sound.play('pr');
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 95, spread: 85, origin: { y: 0.58 }, colors: ['#fbbf24', '#f59e0b', '#fef08a', '#ffffff'] });
+        setTimeout(() => confetti({ particleCount: 65, angle: 60, spread: 60, origin: { x: 0.1, y: 0.65 }, colors: ['#fbbf24', '#f59e0b', '#10b981'] }), 180);
+        setTimeout(() => confetti({ particleCount: 65, angle: 120, spread: 60, origin: { x: 0.9, y: 0.65 }, colors: ['#fbbf24', '#f59e0b', '#10b981'] }), 180);
+      }
+      this.banner(`🏆 ${count} NEW PERSONAL RECORD${count > 1 ? 'S' : ''}!`, 'bg-amber-400/95 text-zinc-950 border border-amber-200', true);
+    },
+    workoutDone() {
+      Sound.play('done');
+      fireConfettiBurst(false);
+      this.banner('🔥 SESSION LOGGED', 'bg-emerald-500/95 text-zinc-950 border border-emerald-300');
+    },
+    goalStep(el, label) {
+      Sound.play('tick');
+      this.ripple(el, '#6366f1');
+      this.sparks(el, ['#6366f1', '#8b5cf6', '#38bdf8'], 8, 44);
+      this.floatPill(el, label, 'bg-indigo-600 text-white');
+    },
+    logAction(el, text, kind = 'emerald') {
+      Sound.play('tick');
+      const map = {
+        sky: { hex: '#38bdf8', cls: 'bg-sky-500 text-zinc-950', cols: ['#38bdf8', '#0ea5e9', '#bae6fd'] },
+        indigo: { hex: '#6366f1', cls: 'bg-indigo-600 text-white', cols: ['#6366f1', '#818cf8', '#c084fc'] },
+        amber: { hex: '#f59e0b', cls: 'bg-amber-400 text-zinc-950', cols: ['#f59e0b', '#fbbf24', '#fef08a'] },
+        emerald: { hex: '#10b981', cls: 'bg-emerald-500 text-zinc-950', cols: ['#10b981', '#34d399', '#6ee7b7'] }
+      };
+      const m = map[kind] || map.emerald;
+      this.ripple(el, m.hex);
+      this.sparks(el, m.cols, 7, 38);
+      this.floatPill(el, text, m.cls);
     }
   };
 
@@ -411,11 +566,11 @@
   const SYNC_URL = 'https://script.google.com/macros/s/AKfycbxtIt6IfG6TsD1LpyJzUAUecfhtltR2HZw4LnVnilCrhuJi8BJHJFIJYMGwL-7eOrYa/exec';
 
   const SUBJECTS = [
-    { id: 'maths', name: 'Maths', baseline: 37.5, pb2: '2027-01-14', board: '2027-02-17' },
-    { id: 'science', name: 'Science', baseline: 64.5, pb2: '2027-01-04', board: '2027-02-22' },
-    { id: 'sst', name: 'SST', baseline: 66.5, pb2: '2027-01-07', board: '2027-03-08' },
-    { id: 'english', name: 'English', baseline: 67.0, pb2: '2027-01-11', board: '2027-02-26' },
-    { id: 'tamil', name: 'Tamil', baseline: 68.5, pb2: '2027-01-09', board: '2027-03-04' }
+    { id: 'maths', code: '041', name: 'Maths', baseline: 37.5, pb2: '2027-01-14', board: '2027-02-17' },
+    { id: 'science', code: '086', name: 'Science', baseline: 64.5, pb2: '2027-01-04', board: '2027-02-22' },
+    { id: 'sst', code: '087', name: 'SST', baseline: 66.5, pb2: '2027-01-07', board: '2027-03-08' },
+    { id: 'english', code: '184', name: 'English', baseline: 67.0, pb2: '2027-01-11', board: '2027-02-26' },
+    { id: 'tamil', code: '006', name: 'Tamil', baseline: 68.5, pb2: '2027-01-09', board: '2027-03-04' }
   ];
 
   const DELOAD_WEEKS = new Set([7, 14, 21, 28, 35, 42, 49]);
@@ -552,7 +707,20 @@
         { id: 'lat_raises', name: '4 kg Lateral Raises (Floor)', sets: 3, minRep: 16, maxRep: 20, unit: 'reps/arm', rir: 1, rest: 45, load: '4 kg DB', basePrev: [19, 18, 18] }
       ]
     },
-    sun: { label: 'Full Rest', type: 'rest', exercises: [], floor: [] }
+    sun: { label: 'Full Rest', type: 'rest', exercises: [], floor: [] },
+    bench: {
+      label: 'Day 1 Benchmark (0.92 hr · 5:30 PM – 6:25 PM)', type: 'benchmark',
+      exercises: [
+        { id: 'bm_pullup', name: 'Strict Pull-Up Max Test', sets: 1, minRep: 0, maxRep: 12, unit: 'reps', rir: 0, rest: 180, load: 'BW', basePrev: [0] },
+        { id: 'bm_deadhang', name: 'Dead Hang Max Hold', sets: 1, minRep: 20, maxRep: 90, unit: 'sec', rir: 0, rest: 120, load: 'BW', basePrev: [25] },
+        { id: 'bm_pushup', name: 'Strict Floor Push-Up Max', sets: 1, minRep: 0, maxRep: 40, unit: 'reps', rir: 0, rest: 150, load: 'BW', basePrev: [0] },
+        { id: 'bm_incline_pu', name: 'Incline Push-Up Max (Control)', sets: 1, minRep: 8, maxRep: 30, unit: 'reps', rir: 0, rest: 120, load: 'BW', basePrev: [12] },
+        { id: 'bm_rows', name: 'Wide Inverted Row Max', sets: 1, minRep: 8, maxRep: 25, unit: 'reps', rir: 0, rest: 120, load: 'BW', basePrev: [10] },
+        { id: 'bm_plank', name: 'Forearm Plank Max Hold', sets: 1, minRep: 30, maxRep: 120, unit: 'sec', rir: 0, rest: 90, load: 'BW', basePrev: [45] },
+        { id: 'bm_sprint60', name: '60m Sprint Timed Trial', sets: 2, minRep: 7.4, maxRep: 8.5, unit: 'sec', rir: 0, rest: 180, load: 'Track', lowerBetter: true, basePrev: [8.02, 8.02] }
+      ],
+      floor: []
+    }
   };
 
   // Phase 2: Commercial Gym 5-Day V-Taper Split (Mar 19 – Dec 31)
@@ -692,12 +860,16 @@
         { id: 'wg4', title: 'Hit 1,700 kcal & 115–120g Protein', done: false }
       ],
       todos: [
-        { id: 't1', title: 'Science Mock #1 (Official SQP)', time: '10:15 AM', goalId: '', goalDelta: 0, done: false },
-        { id: 't2', title: 'Maths Ch 6 Triangles', time: '2:30 PM', goalId: '', goalDelta: 0, done: false },
-        { id: 't3', title: 'Tamil Letter + Kural', time: '4:30 PM', goalId: '', goalDelta: 0, done: false },
-        { id: 't4', title: 'Evening Workout (5:30 PM – 6:30 PM)', time: '5:30 PM', goalId: 'g_sprint', goalDelta: 1, done: false },
-        { id: 't5', title: '1,700 kcal · 115–120g P · 3.5L Water · 3g Creatine', time: 'All Day', goalId: '', goalDelta: 0, done: false },
-        { id: 't6', title: '10:00 PM Book-Shut · 10:30 PM Sleep', time: '10:00 PM', goalId: '', goalDelta: 0, done: false }
+        { id: 't_clean', title: 'Clean room & study desk -> Haircut -> Bath', time: 'Now', goalId: '', goalDelta: 0, done: false },
+        { id: 't_sci1', title: 'Science Keyword Vault Pass 1: Bio + Chem (all chs M/R + Chem Ch 1-4 equations & Activities)', time: 'Flexible', goalId: '', goalDelta: 0, done: false },
+        { id: 't_sci2', title: 'Science Keyword Vault Pass 1: Physics (finish all 13 chs M/R)', time: 'Flexible', goalId: '', goalDelta: 0, done: false },
+        { id: 't_maths', title: 'Maths Deep Block (~1.50 hrs): Ch 1 Real Numbers proofs (+ start Ch 6 Triangles)', time: 'Flexible', goalId: '', goalDelta: 0, done: false },
+        { id: 't_gym', title: 'Day 1 Benchmark Workout + quick face wash', time: '5:30 PM', goalId: 'g_sprint', goalDelta: 1, done: false },
+        { id: 't_steps_8k', title: 'Hit 8,000 steps daily (NEAT)', time: 'Daily', goalId: 'g_getfit', goalDelta: 1, done: false },
+        { id: 't_dinner', title: 'Dinner (screen-free)', time: '8:30 PM', goalId: '', goalDelta: 0, done: false },
+        { id: 't_fuel', title: 'Lane 2 Fuel: 1,700 kcal · 115–120g P · 3.5L Water · 3g Creatine', time: 'All Day', goalId: '', goalDelta: 0, done: false },
+        { id: 't_checkin', title: 'Nightly Check-In (rate day 0-100%, update SG1-SG10, lock Sat Jan 2)', time: '9:30 PM', goalId: '', goalDelta: 0, done: false },
+        { id: 't_sleep', title: 'Sleep Ramp Night 1 (11:30 PM – 8:30 AM, 9.00 hrs)', time: '11:30 PM', goalId: '', goalDelta: 0, done: false }
       ],
       dailyLogs: { [today]: createEmptyDay(today) },
       workoutHistory: [],
@@ -706,8 +878,9 @@
       peExamGuard: true,
       soundMuted: false,
       recompEntries: [
-        { date: '2026-12-09', weightKg: 67.7, waistIn: 38.0, chestIn: 37.0, shouldersIn: 16.0, armsIn: 12.5, neckIn: 13.0, sprint60mSec: null, isBaseline: false },
-        { date: '2026-12-27', weightKg: 69.0, waistIn: 38.0, chestIn: 37.0, shouldersIn: 16.0, armsIn: 12.5, neckIn: 13.0, sprint60mSec: 8.02, isBaseline: true }
+        { date: '2026-12-09', weightKg: 67.7, waistIn: 38.0, chestIn: 37.0, shouldersIn: null, armsIn: 12.5, neckIn: 13.0, sprint60mSec: null, isBaseline: false },
+        { date: '2026-12-27', weightKg: 69.0, waistIn: 38.0, chestIn: 37.0, shouldersIn: null, armsIn: 12.5, neckIn: 13.0, sprint60mSec: 8.02, isBaseline: false },
+        { date: '2027-01-01', weightKg: 68.65, waistIn: 38.0, chestIn: 37.5, shouldersIn: 43.0, armsIn: 12.8, neckIn: 13.0, sprint60mSec: null, isBaseline: true }
       ]
     };
   }
@@ -759,23 +932,264 @@
     const dot = document.getElementById('sync-dot');
     const lbl = document.getElementById('sync-label');
     if (!dot || !lbl) return;
-    dot.className = 'h-1.5 w-1.5 rounded-full ' + (kind === 'synced' ? 'bg-emerald-400' : kind === 'syncing' ? 'bg-indigo-400 animate-pulse' : kind === 'offline' ? 'bg-amber-400' : 'bg-emerald-400');
+    dot.className = 'h-1.5 w-1.5 rounded-full ' + (kind === 'synced' ? 'bg-emerald-400' : kind === 'syncing' ? 'bg-indigo-400 animate-pulse' : kind === 'offline' ? 'bg-amber-400' : 'bg-sky-400');
     lbl.textContent = label;
   }
 
-  async function syncToSheet() {
+  function getSleepRampWindow(dateKey) {
+    if (dateKey === '2027-01-01') return { btn: 'Lock 11:30 PM', window: '11:30 PM – 8:30 AM' };
+    if (dateKey === '2027-01-02') return { btn: 'Lock 11:00 PM', window: '11:00 PM – 8:00 AM' };
+    return { btn: 'Lock 10:30 PM', window: '10:30 PM – 7:30 AM' };
+  }
+
+  function syncTodayCompletion() {
+    const day = getTodayLog();
+    const { pct } = getDailyCompletion();
+    day.completionPct = Number.isFinite(pct) ? pct : 0;
+    return day.completionPct;
+  }
+
+  let remoteExtra = {};
+  let lastPullAt = 0;
+  let isSyncing = false;
+
+  function parseIsoMs(iso) {
+    const ms = Date.parse(iso || '');
+    return Number.isFinite(ms) ? ms : 0;
+  }
+
+  function normalizeRemoteTodo(item, idx) {
+    if (!item || typeof item !== 'object') return null;
+    const title = String(item.title || '').trim();
+    if (!title) return null;
+    return {
+      id: String(item.id || ('r_' + idx)),
+      title,
+      time: String(item.time || 'Flexible'),
+      goalId: typeof item.goalId === 'string' ? item.goalId : '',
+      goalDelta: Number.isFinite(Number(item.goalDelta)) ? Number(item.goalDelta) : 0,
+      done: Boolean(item.done)
+    };
+  }
+
+  function mergeRemoteState(rawRemote, force = false) {
+    if (!rawRemote || typeof rawRemote !== 'object') return false;
+    // Unwrap legacy { action: 'save', state: {...} } if present
+    const remote = (rawRemote.state && typeof rawRemote.state === 'object' && !rawRemote.todos && !rawRemote.todayBlocks)
+      ? rawRemote.state
+      : rawRemote;
+
+    // Preserve Jarvis/cron-only top-level keys so future POST pushes never erase them
+    const appKeys = new Set([
+      'schemaVersion', 'updatedAt', 'theme', 'fuelPhase', 'fitPhase', 'getFitTree',
+      'cbseTree', 'goals', 'victories', 'weeklyGoals', 'todos', 'dailyLogs',
+      'workoutHistory', 'mockScores', 'mistakes', 'peExamGuard', 'soundMuted', 'recompEntries'
+    ]);
+    Object.keys(remote).forEach((k) => {
+      if (!appKeys.has(k)) remoteExtra[k] = remote[k];
+    });
+
+    const remoteMs = parseIsoMs(remote.updatedAt);
+    const localMs = parseIsoMs(state.updatedAt);
+    const hasStaleLegacyDefaultTodos = Array.isArray(state.todos) && state.todos.some((t) => t.id === 't1' && /Science Mock #1/i.test(t.title));
+
+    if (!force && !hasStaleLegacyDefaultTodos && remoteMs && localMs && remoteMs <= localMs) {
+      return false;
+    }
+
+    let changed = false;
+
+    // 1. Merge To-Do list (prefer remote.todos; fallback to remote.todayBlocks)
+    const rawTodos = Array.isArray(remote.todos) && remote.todos.length
+      ? remote.todos
+      : (Array.isArray(remote.todayBlocks) && remote.todayBlocks.length ? remote.todayBlocks : null);
+    if (rawTodos) {
+      const localDoneById = new Map((state.todos || []).map((t) => [t.id, Boolean(t.done)]));
+      const nextTodos = rawTodos.map(normalizeRemoteTodo).filter(Boolean).map((t) => {
+        if (!force && localDoneById.has(t.id) && localDoneById.get(t.id) && !t.done) {
+          return { ...t, done: true };
+        }
+        return t;
+      });
+      if (nextTodos.length) {
+        state.todos = nextTodos;
+        changed = true;
+      }
+    }
+
+    // 2. Merge Weekly Goals
+    if (Array.isArray(remote.weeklyGoals) && remote.weeklyGoals.length) {
+      state.weeklyGoals = remote.weeklyGoals.map((w, i) => ({
+        id: String(w.id || ('wg_' + i)),
+        title: String(w.title || '').trim(),
+        done: Boolean(w.done)
+      })).filter((w) => w.title);
+      changed = true;
+    }
+
+    // 3. Merge System D v3.0 SG1-SG10 progress into cbseTree
+    if (Array.isArray(remote.cbseTree) && remote.cbseTree.length === 10) {
+      state.cbseTree = remote.cbseTree.map((x, i) => ({
+        id: String(x.id || CBSE_SUBGOALS[i].id),
+        label: String(x.label || CBSE_SUBGOALS[i].label),
+        done: Boolean(x.done)
+      }));
+      changed = true;
+    } else if (remote.systemD_v3_progress && remote.systemD_v3_progress.subgoals) {
+      const sg = remote.systemD_v3_progress.subgoals;
+      state.cbseTree.forEach((item) => {
+        if (typeof sg[item.id] === 'boolean') item.done = sg[item.id];
+      });
+      changed = true;
+    }
+
+    // 4. Merge GET FIT tree if present
+    if (remote.getFitTree && Array.isArray(remote.getFitTree.weekly) && remote.getFitTree.weekly.length === 52) {
+      state.getFitTree = remote.getFitTree;
+      changed = true;
+    }
+
+    // 5. Merge verified latest body weight/measurements into recompEntries
+    if (Array.isArray(remote.recompEntries) && remote.recompEntries.length) {
+      state.recompEntries = remote.recompEntries;
+      changed = true;
+    } else if (Array.isArray(remote.measurements) && remote.measurements.length) {
+      const toPosNum = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) > 0) ? Number(v) : null;
+      remote.measurements.forEach((m) => {
+        if (!m || !m.date) return;
+        const idx = state.recompEntries.findIndex((r) => r.date === m.date);
+        const rawSh = toPosNum(m.shoulders);
+        const cleanSh = (rawSh !== null && rawSh < 30 && m.date < '2027-01-01') ? null : (rawSh ?? (idx >= 0 ? state.recompEntries[idx].shouldersIn : 43.0));
+        const entry = {
+          date: m.date,
+          weightKg: toPosNum(m.weight) ?? (idx >= 0 ? state.recompEntries[idx].weightKg : (toPosNum(remote.body?.weight) ?? 68.65)),
+          waistIn: toPosNum(m.waist) ?? (idx >= 0 ? state.recompEntries[idx].waistIn : 38.0),
+          chestIn: toPosNum(m.chest) ?? (idx >= 0 ? state.recompEntries[idx].chestIn : 37.5),
+          shouldersIn: cleanSh,
+          armsIn: toPosNum(m.biceps ?? m.arms) ?? (idx >= 0 ? state.recompEntries[idx].armsIn : 12.8),
+          neckIn: toPosNum(m.neck) ?? (idx >= 0 ? state.recompEntries[idx].neckIn : 13.0),
+          sprint60mSec: idx >= 0 ? state.recompEntries[idx].sprint60mSec : null,
+          isBaseline: m.date === '2027-01-01'
+        };
+        if (idx >= 0) state.recompEntries[idx] = entry;
+        else state.recompEntries.push(entry);
+      });
+      state.recompEntries.sort((a, b) => a.date.localeCompare(b.date));
+      changed = true;
+    }
+
+    // 6. Merge sleep logged today if available
+    if (Number.isFinite(Number(remote.sleepLogged)) && Number(remote.sleepLogged) > 0) {
+      const todayLog = getTodayLog();
+      if (!todayLog.sleep.locked) {
+        todayLog.sleep.hours = Number(remote.sleepLogged);
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      state.updatedAt = remote.updatedAt || Utils.nowISTISO();
+      syncGetFitGoalFromTree(false, false);
+      syncCbseGoalFromTree(false, false);
+      syncTodayCompletion();
+      Utils.storage.set(STORAGE_KEY, state);
+      render();
+    }
+    return changed;
+  }
+
+  async function pullFromSheet({ silent = false, force = false } = {}) {
+    if (isSyncing) return { ok: false, updated: false, busy: true };
+    isSyncing = true;
+    lastPullAt = Date.now();
+    setSyncBadge('syncing', 'Pulling');
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 9000);
+      const sep = SYNC_URL.includes('?') ? '&' : '?';
+      const res = await fetch(SYNC_URL + sep + 't=' + Date.now(), { method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const raw = await res.json();
+      const updated = mergeRemoteState(raw, force);
+      setSyncBadge('synced', 'Synced');
+      if (!silent) Utils.toast(updated ? 'Pulled latest from Google Sheet' : 'Already up to date with Sheet', 'ok');
+      return { ok: true, updated };
+    } catch (_) {
+      setSyncBadge('offline', 'Local');
+      if (!silent) Utils.toast('Could not pull from Sheet — using local copy', 'warn');
+      return { ok: false, updated: false };
+    } finally {
+      isSyncing = false;
+    }
+  }
+
+  function buildFlatSheetPayload() {
+    const sgMap = {};
+    let sgDone = 0;
+    state.cbseTree.forEach((s) => {
+      sgMap[s.id] = Boolean(s.done);
+      if (s.done) sgDone += 1;
+    });
+    const latestBody = state.recompEntries[state.recompEntries.length - 1];
+    return {
+      ...remoteExtra,
+      ...state,
+      todayBlocks: state.todos.map((t) => ({
+        id: t.id,
+        time: t.time || 'Flexible',
+        pillar: 'Mission',
+        title: t.title,
+        done: Boolean(t.done)
+      })),
+      systemD_v3_progress: {
+        percent: sgDone * 10,
+        completedCount: sgDone,
+        totalCount: 10,
+        subgoals: sgMap
+      },
+      body: {
+        weight: latestBody ? latestBody.weightKg : 68.65,
+        waist: latestBody ? latestBody.waistIn : 38.0
+      },
+      updatedAt: state.updatedAt || Utils.nowISTISO()
+    };
+  }
+
+  async function pushToSheet() {
+    if (isSyncing) return false;
+    isSyncing = true;
     setSyncBadge('syncing', 'Syncing');
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 9000);
-      const res = await fetch(SYNC_URL, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'save', state }), signal: ctrl.signal });
+      const payload = buildFlatSheetPayload();
+      const res = await fetch(SYNC_URL, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl.signal });
       clearTimeout(t);
-      if (res.ok) { setSyncBadge('synced', 'Synced'); Utils.toast('Synced with Google Sheet', 'ok'); }
-      else throw new Error('HTTP ' + res.status);
+      if (res.ok) { setSyncBadge('synced', 'Synced'); Utils.toast('Synced with Google Sheet', 'ok'); return true; }
+      throw new Error('HTTP ' + res.status);
     } catch (_) {
       setSyncBadge('offline', 'Local');
       Utils.toast('Saved locally', 'warn');
+      return false;
+    } finally {
+      isSyncing = false;
     }
+  }
+
+  async function syncToSheet() {
+    if (isSyncing) return;
+    // 2-way sync: pull newer Jarvis Sheet updates first; abort push if offline
+    const pulled = await pullFromSheet({ silent: true, force: false });
+    if (!pulled.ok) {
+      Utils.toast('Offline — saved locally (skipped push)', 'warn');
+      return;
+    }
+    if (pulled.updated) {
+      Utils.toast('Pulled latest updates from Google Sheet', 'ok');
+      return;
+    }
+    await pushToSheet();
   }
 
   /* ============================================================================
@@ -788,17 +1202,38 @@
     return { wDone, mDone, pct };
   }
 
-  function syncGetFitGoalFromTree(triggerCelebration = true) {
+  function computeGetFitStepsStats() {
+    const today = getTodayKey();
+    const stepTodo = (state.todos || []).find((t) => t.id === 't_steps_8k' || (t.goalId === 'g_getfit' && /8,?000|8k\s*steps/i.test(t.title)));
+    const todayDone = Boolean(stepTodo ? stepTodo.done : state.dailyLogs?.[today]?.steps8kDone);
+    let days = 0;
+    Object.entries(state.dailyLogs || {}).forEach(([k, log]) => {
+      if (k === today) return;
+      if (log && log.steps8kDone) days += 1;
+    });
+    if (todayDone) days += 1;
+    return { days, target: 365, todayDone };
+  }
+
+  let goalVictoryTimer = null;
+
+  function syncGetFitGoalFromTree(triggerCelebration = true, persist = true) {
     const g = state.goals.find((x) => x.isTree);
     if (!g) return;
     const wasComplete = g.current >= 100;
     const stats = computeGetFitTreeStats();
+    const nextComplete = stats.pct >= 100;
+    const changed = g.current !== stats.pct || g.target !== 100 || Boolean(g.completed) !== nextComplete;
     g.current = stats.pct;
     g.target = 100;
-    g.completed = stats.pct >= 100;
-    saveState();
+    g.completed = nextComplete;
+    if (changed && persist) saveState();
+    if (goalVictoryTimer) { clearTimeout(goalVictoryTimer); goalVictoryTimer = null; }
     if (triggerCelebration && !wasComplete && g.completed) {
-      setTimeout(() => triggerGoalVictory(g), 180);
+      goalVictoryTimer = setTimeout(() => {
+        goalVictoryTimer = null;
+        if (computeGetFitTreeStats().pct >= 100 && g.completed) triggerGoalVictory(g);
+      }, 180);
     }
   }
 
@@ -807,17 +1242,23 @@
     return { done, total: 10, pct: Math.min(100, done * 10) };
   }
 
-  function syncCbseGoalFromTree(triggerCelebration = true) {
+  function syncCbseGoalFromTree(triggerCelebration = true, persist = true) {
     const g = state.goals.find((x) => x.isCbseTree);
     if (!g) return;
     const wasComplete = g.current >= 100;
     const stats = computeCbseTreeStats();
+    const nextComplete = stats.pct >= 100;
+    const changed = g.current !== stats.pct || g.target !== 100 || Boolean(g.completed) !== nextComplete;
     g.current = stats.pct;
     g.target = 100;
-    g.completed = stats.pct >= 100;
-    saveState();
+    g.completed = nextComplete;
+    if (changed && persist) saveState();
+    if (goalVictoryTimer) { clearTimeout(goalVictoryTimer); goalVictoryTimer = null; }
     if (triggerCelebration && !wasComplete && g.completed) {
-      setTimeout(() => triggerGoalVictory(g), 180);
+      goalVictoryTimer = setTimeout(() => {
+        goalVictoryTimer = null;
+        if (computeCbseTreeStats().pct >= 100 && g.completed) triggerGoalVictory(g);
+      }, 180);
     }
   }
 
@@ -843,12 +1284,12 @@
       const sess = state.workoutHistory[i];
       if (sess.mode === 'floor') continue;
       const found = sess.exercises?.[ex.id];
-      if (Array.isArray(found) && found.some((s) => Utils.safeNum(s.reps, 0) > 0)) {
+      if (Array.isArray(found) && found.some((s) => s && Utils.safeNum(s.reps, 0) > 0)) {
         return {
           date: Utils.formatShortDate(sess.date),
-          sets: found.map((s) => Utils.safeNum(s.reps, 0)),
-          rirs: found.map((s) => Utils.safeNum(s.rir, ex.rir)),
-          weights: found.map((s) => s.wt !== undefined && s.wt !== '' ? Utils.safeNum(s.wt, '') : '')
+          sets: found.map((s) => s ? Utils.safeNum(s.reps, 0) : 0),
+          rirs: found.map((s) => s ? Utils.safeNum(s.rir, ex.rir) : ex.rir),
+          weights: found.map((s) => (s && s.wt !== undefined && s.wt !== '') ? Utils.safeNum(s.wt, '') : '')
         };
       }
     }
@@ -875,7 +1316,7 @@
   }
 
   function evaluateExercisePerformance(ex, currentSets, prevSets, dayKey) {
-    const filled = currentSets.filter((s) => Utils.safeNum(s.reps, 0) > 0);
+    const filled = (currentSets || []).filter((s) => s && Utils.safeNum(s.reps, 0) > 0);
     if (!filled.length) return null;
     if (ex.lowerBetter) {
       const bestCur = Math.min(...filled.map((s) => Utils.safeNum(s.reps, 99)));
@@ -941,6 +1382,7 @@
       this.tick();
     },
     tick() {
+      if (!this.endAt) return;
       const rem = Math.max(0, this.endAt - Date.now());
       const el = document.getElementById('rest-clock');
       if (el) { const s = Math.ceil(rem / 1000); el.textContent = `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`; }
@@ -969,6 +1411,7 @@
         if (!Array.isArray(sets) || !nameMap[exId]) return;
         const meta = nameMap[exId];
         sets.forEach((row) => {
+          if (!row) return;
           const reps = Utils.safeNum(row.reps, 0);
           const wt = Utils.safeNum(row.wt, 0);
           if (reps <= 0) return;
@@ -1243,7 +1686,7 @@
                   ${w.done ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
                 </span>
               </button>
-              <div class="flex-1 min-w-0 text-sm font-medium truncate ${w.done ? 'line-through text-zinc-400 dark:text-zinc-500' : ''}">${Utils.esc(w.title)}</div>
+              <div class="flex-1 min-w-0 text-sm font-medium leading-snug break-words ${w.done ? 'line-through text-zinc-400 dark:text-zinc-500' : ''}">${Utils.esc(w.title)}</div>
               <button data-act="del-weekly-goal" data-id="${Utils.esc(w.id)}" type="button" aria-label="Delete weekly goal" class="h-8 w-8 rounded-lg text-zinc-400 hover:text-rose-500 inline-flex items-center justify-center shrink-0">
                 <i data-lucide="x" class="w-4 h-4"></i>
               </button>
@@ -1263,16 +1706,16 @@
             const goal = state.goals.find((g) => g.id === t.goalId);
             const col = GOAL_COLORS[goal?.color] || GOAL_COLORS.indigo;
             return `
-            <div class="flex items-center gap-3.5 px-5 py-3.5 hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors">
-              <button data-act="toggle-todo" data-id="${Utils.esc(t.id)}" type="button" aria-label="Toggle task" class="tap -ml-2 inline-flex items-center justify-center shrink-0">
+            <div class="flex items-start gap-3.5 px-5 py-3.5 hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors">
+              <button data-act="toggle-todo" data-id="${Utils.esc(t.id)}" type="button" aria-label="Toggle task" class="tap -ml-2 -mt-1 inline-flex items-center justify-center shrink-0">
                 <span class="h-5 w-5 rounded-md border-2 flex items-center justify-center transition-all ${t.done ? 'bg-emerald-500 border-emerald-500 text-zinc-950' : 'border-zinc-300 dark:border-zinc-600'}">
                   ${t.done ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
                 </span>
               </button>
-              <div class="flex-1 min-w-0">
-                <div class="text-sm font-medium truncate ${t.done ? 'line-through text-zinc-400 dark:text-zinc-500' : ''}">${Utils.esc(t.title)}</div>
+              <div class="flex-1 min-w-0 pt-0.5">
+                <div class="text-sm font-medium leading-snug break-words ${t.done ? 'line-through text-zinc-400 dark:text-zinc-500' : ''}">${Utils.esc(t.title)}</div>
+                ${goal && goal.isTree ? `<span class="inline-flex mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-md ${col.pill}">GET FIT · Daily Habit</span>` : (goal && !goal.isCbseTree ? `<span class="inline-flex mt-1 text-[10px] font-medium px-2 py-0.5 rounded-md ${col.pill}">+${t.goalDelta} ${Utils.esc(goal.unit || goal.title)}</span>` : '')}
               </div>
-              ${goal && !goal.isTree && !goal.isCbseTree ? `<span class="hidden sm:inline text-[11px] font-medium px-2 py-0.5 rounded-md ${col.pill} shrink-0">+${t.goalDelta} ${Utils.esc(goal.unit || goal.title)}</span>` : ''}
               <span class="text-xs text-zinc-400 tabular shrink-0">${Utils.esc(t.time)}</span>
               <button data-act="del-todo" data-id="${Utils.esc(t.id)}" type="button" aria-label="Delete task" class="h-8 w-8 rounded-lg text-zinc-400 hover:text-rose-500 inline-flex items-center justify-center shrink-0">
                 <i data-lucide="x" class="w-4 h-4"></i>
@@ -1282,9 +1725,9 @@
         </div>
       </section>
 
-      <!-- 3. Aesthetic 20-Week 100% Day Heatmap -->
+      <!-- 3. Aesthetic 20-Week Daily Consistency Heatmap -->
       <div id="sec-heatmap">
-        ${renderAestheticHeatmap(computeConsistencyStats(), comp.pct, '100% Day Heatmap')}
+        ${renderAestheticHeatmap(computeConsistencyStats(), comp.pct, 'Daily Consistency Heatmap')}
       </div>
 
       <!-- 4. Diet & Sleep -->
@@ -1296,17 +1739,17 @@
               <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Quick Diet</h2>
             </div>
             <div class="flex items-center gap-1.5">
-              <button data-act="toggle-quick-water" type="button" class="min-h-[30px] px-2.5 rounded-lg border text-[11px] font-semibold transition-all ${waterDone ? 'bg-sky-500/15 border-sky-500/40 text-sky-700 dark:text-sky-400' : 'surface-subtle text-zinc-600 dark:text-zinc-400'}">3.5L ${waterDone ? '✓' : ''}</button>
-              <button data-act="toggle-creatine" type="button" class="min-h-[30px] px-2.5 rounded-lg border text-[11px] font-semibold transition-all ${dLog.fuel.creatine ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-400' : 'surface-subtle text-zinc-600 dark:text-zinc-400'}">3g Cr ${dLog.fuel.creatine ? '✓' : ''}</button>
+              <button data-act="toggle-quick-water" aria-pressed="${waterDone}" aria-label="Toggle 3.5 L water target" type="button" class="min-h-[30px] px-2.5 rounded-lg border text-[11px] font-semibold transition-all ${waterDone ? 'bg-sky-500/15 border-sky-500/40 text-sky-700 dark:text-sky-400' : 'surface-subtle text-zinc-600 dark:text-zinc-400'}">${waterDone ? '3.5 L ✓' : (dLog.fuel.waterCups > 0 ? `${(dLog.fuel.waterCups * 0.25).toFixed(1)}/3.5 L` : '3.5 L')}</button>
+              <button data-act="toggle-creatine" aria-pressed="${Boolean(dLog.fuel.creatine)}" aria-label="Toggle 3 g creatine" type="button" class="min-h-[30px] px-2.5 rounded-lg border text-[11px] font-semibold transition-all ${dLog.fuel.creatine ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-400' : 'surface-subtle text-zinc-600 dark:text-zinc-400'}">3 g Cr ${dLog.fuel.creatine ? '✓' : ''}</button>
             </div>
           </div>
-          <button data-act="toggle-quick-diet" type="button" class="w-full text-left flex items-center gap-3 rounded-xl surface-subtle px-3.5 py-2.5 transition-all hover:border-emerald-500/40">
+          <button data-act="toggle-quick-diet" aria-pressed="${Boolean(dLog.fuel.dietDone)}" type="button" class="w-full text-left flex items-center gap-3 rounded-xl surface-subtle px-3.5 py-2.5 transition-all hover:border-emerald-500/40">
             <span class="h-5 w-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${dLog.fuel.dietDone ? 'bg-emerald-500 border-emerald-500 text-zinc-950' : 'border-zinc-300 dark:border-zinc-600'}">
               ${dLog.fuel.dietDone ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
             </span>
             <div class="min-w-0 flex-1">
-              <div class="text-xs font-semibold truncate ${dLog.fuel.dietDone ? 'line-through text-zinc-400 dark:text-zinc-500' : ''}">1,700 kcal · 115–120g Protein</div>
-              <div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">Strict Lacto-Veg · Clean fuel hit</div>
+              <div class="text-xs font-semibold break-words leading-snug ${dLog.fuel.dietDone ? 'line-through text-zinc-400 dark:text-zinc-500' : ''}">1,700 kcal · 115–120 g Lacto-Veg Protein</div>
+              <div class="text-[11px] text-zinc-500 dark:text-zinc-400 break-words">Strict Lacto-Veg · Clean fuel hit</div>
             </div>
           </button>
         </div>
@@ -1317,18 +1760,18 @@
               <i data-lucide="moon" class="w-4 h-4 text-indigo-500 dark:text-indigo-400"></i>
               <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Sleep Tracker</h2>
             </div>
-            <button data-act="toggle-sleep-lock" type="button" class="min-h-[30px] px-2.5 rounded-lg border text-[11px] font-semibold transition-all ${dLog.sleep.locked ? 'bg-indigo-600 border-indigo-600 text-white' : 'surface-subtle text-zinc-700 dark:text-zinc-300'}">
-              ${dLog.sleep.locked ? 'Locked' : 'Lock 10:30 PM'}
+            <button data-act="toggle-sleep-lock" aria-pressed="${Boolean(dLog.sleep.locked)}" type="button" class="min-h-[30px] px-2.5 rounded-lg border text-[11px] font-semibold transition-all ${dLog.sleep.locked ? 'bg-indigo-600 border-indigo-600 text-white' : 'surface-subtle text-zinc-700 dark:text-zinc-300'}">
+              ${dLog.sleep.locked ? 'Locked' : getSleepRampWindow(getTodayKey()).btn}
             </button>
           </div>
           <div class="flex items-center justify-between gap-3">
             <div>
-              <div class="text-sm font-display font-bold tabular">${dLog.sleep.hours.toFixed(1)} hrs <span class="text-xs font-normal text-zinc-500">· 10:30 PM – 7:30 AM</span></div>
-              <div class="text-[11px] tabular mt-0.5 ${dLog.sleep.hours >= 8 ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">${dLog.sleep.hours >= 8 ? '≥ 8.0 hr floor hit' : 'Below 8.0 hr floor'}</div>
+              <div class="text-sm font-display font-bold tabular">${dLog.sleep.hours.toFixed(1)} hrs <span class="text-xs font-normal text-zinc-500">· ${getSleepRampWindow(getTodayKey()).window}</span></div>
+              <div class="text-[11px] tabular mt-0.5 ${dLog.sleep.hours >= 8 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400 font-semibold'}">${dLog.sleep.hours >= 8 ? '≥ 8.0 hr floor hit' : 'Below 8.0 hr floor'}</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button data-act="adj-sleep" data-val="-0.5" type="button" class="min-h-[34px] min-w-[34px] rounded-lg surface-subtle text-xs font-bold">−</button>
-              <button data-act="adj-sleep" data-val="0.5" type="button" class="min-h-[34px] min-w-[34px] rounded-lg surface-subtle text-xs font-bold">+</button>
+              <button data-act="adj-sleep" data-val="-0.5" aria-label="Decrease sleep by 0.5 hr" type="button" class="min-h-[34px] px-2 rounded-lg surface-subtle text-[11px] font-bold tabular">−0.5 hr</button>
+              <button data-act="adj-sleep" data-val="0.5" aria-label="Increase sleep by 0.5 hr" type="button" class="min-h-[34px] px-2 rounded-lg surface-subtle text-[11px] font-bold tabular">+0.5 hr</button>
             </div>
           </div>
         </div>
@@ -1357,7 +1800,7 @@
       weightKg: latestOf('weightKg'), waistIn: latestOf('waistIn'), chestIn: latestOf('chestIn'),
       shouldersIn: latestOf('shouldersIn'), armsIn: latestOf('armsIn'), neckIn: latestOf('neckIn'), sprint60mSec: latestOf('sprint60mSec')
     };
-    const base = { weightKg: 69.0, waistIn: 38.0, chestIn: 37.0, shouldersIn: 16.0, armsIn: 12.5, neckIn: 13.0, sprint60mSec: 8.02 };
+    const base = { weightKg: 68.65, waistIn: 38.0, chestIn: 37.5, shouldersIn: 43.0, armsIn: 12.8, neckIn: 13.0, sprint60mSec: 8.02 };
     const deltaStr = (cur, b, unit, lowerGood = true) => {
       if (cur == null) return '—';
       const d = Math.round((cur - b) * 100) / 100;
@@ -1366,7 +1809,9 @@
       return `<span class="${good ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">${d > 0 ? '+' : ''}${d} ${unit}</span>`;
     };
 
-    const dayButtons = [['mon','Mon'], ['tue','Tue'], ['wed','Wed'], ['thu','Thu'], ['fri','Fri'], ['sat','Sat'], ['sun','Sun']];
+    const dayButtons = state.fitPhase === 'p1'
+      ? [['bench','Bench'], ['mon','Mon'], ['tue','Tue'], ['wed','Wed'], ['thu','Thu'], ['fri','Fri'], ['sat','Sat'], ['sun','Sun']]
+      : [['mon','Mon'], ['tue','Tue'], ['wed','Wed'], ['thu','Thu'], ['fri','Fri'], ['sat','Sat'], ['sun','Sun']];
     const isP2 = state.fitPhase === 'p2';
 
     return `
@@ -1420,11 +1865,11 @@
         <section class="surface rounded-2xl p-6 space-y-4">
           <h2 class="text-sm font-display font-bold">Log Measurements</h2>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Weight (kg)</span><input id="bm-wt" type="number" min="20" step="0.1" placeholder="${latest.weightKg ?? 69.0}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
-            <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Waist (in)</span><input id="bm-wst" type="number" min="15" step="0.1" placeholder="${latest.waistIn ?? 38.0}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
-            <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Chest (in)</span><input id="bm-ch" type="number" min="20" step="0.1" placeholder="${latest.chestIn ?? 37.0}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
-            <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Shoulders (in)</span><input id="bm-sh" type="number" min="10" step="0.1" placeholder="${latest.shouldersIn ?? 16.0}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
-            <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Arms (in)</span><input id="bm-ar" type="number" min="6" step="0.1" placeholder="${latest.armsIn ?? 12.5}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
+            <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Weight (kg)</span><input id="bm-wt" type="number" inputmode="decimal" min="20" step="0.05" placeholder="${latest.weightKg ?? base.weightKg}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
+            <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Waist (in)</span><input id="bm-wst" type="number" inputmode="decimal" min="15" step="0.1" placeholder="${latest.waistIn ?? base.waistIn}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
+            <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Chest (in)</span><input id="bm-ch" type="number" inputmode="decimal" min="20" step="0.1" placeholder="${latest.chestIn ?? base.chestIn}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
+            <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Shoulders (in)</span><input id="bm-sh" type="number" inputmode="decimal" min="20" step="0.1" placeholder="${latest.shouldersIn ?? base.shouldersIn}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
+            <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Arms (in)</span><input id="bm-ar" type="number" inputmode="decimal" min="6" step="0.1" placeholder="${latest.armsIn ?? base.armsIn}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
             <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">Neck (in)</span><input id="bm-nk" type="number" min="8" step="0.1" placeholder="${latest.neckIn ?? 13.0}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
             <label class="space-y-1"><span class="text-[11px] text-zinc-600 dark:text-zinc-400">60m Sprint (s)</span><input id="bm-sp" type="number" min="5" step="0.01" placeholder="${latest.sprint60mSec ?? 8.02}" class="w-full h-10 rounded-xl surface-subtle px-3 text-base sm:text-sm tabular" /></label>
           </div>
@@ -1457,7 +1902,7 @@
         </section>
       ` : `
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="grid grid-cols-7 gap-1.5 flex-1 min-w-[260px]">
+          <div class="grid ${state.fitPhase === 'p1' ? 'grid-cols-4 sm:grid-cols-8' : 'grid-cols-7'} gap-1.5 flex-1 min-w-[260px]">
             ${dayButtons.map(([dk, lbl]) => `
               <button data-act="fit-day" data-val="${dk}" type="button" class="h-9 rounded-xl border text-xs font-bold transition-all ${selectedFitDay === dk ? 'bg-indigo-600 border-indigo-600 text-white' : 'surface text-zinc-600 dark:text-zinc-400'}">${lbl}</button>
             `).join('')}
@@ -1465,7 +1910,7 @@
           ${state.fitPhase === 'p1' && selectedFitDay !== 'bench' && selectedFitDay !== 'sun' ? `
           <div class="flex items-center gap-1 p-1 rounded-xl surface-subtle shrink-0">
             <button data-act="fit-mode" data-val="full" type="button" class="px-3 min-h-[34px] rounded-lg text-xs font-semibold ${!isFloor ? 'bg-white dark:bg-white/[0.12] shadow-sm' : 'text-zinc-600 dark:text-zinc-400'}">Full</button>
-            <button data-act="fit-mode" data-val="floor" type="button" class="px-3 min-h-[34px] rounded-lg text-xs font-semibold ${isFloor ? 'bg-indigo-600 text-white' : 'text-zinc-600 dark:text-zinc-400'}">15m Floor</button>
+            <button data-act="fit-mode" data-val="floor" type="button" class="px-3 min-h-[34px] rounded-lg text-xs font-semibold ${isFloor ? 'bg-indigo-600 text-white' : 'text-zinc-600 dark:text-zinc-400'}">0.25 hr Floor</button>
           </div>` : ''}
         </div>
 
@@ -1527,10 +1972,10 @@
                       <button data-act="fill-target" data-ex="${ex.id}" data-set="${i}" data-val="${rec.targetVal}" data-rir="${defaultRir}" data-wt="${Utils.esc(prevWt)}" type="button" class="${isP2 ? 'col-span-3' : 'col-span-4'} h-10 rounded-xl surface-subtle px-2 text-left text-[11px] sm:text-xs tabular hover:border-indigo-500/50 transition-colors whitespace-nowrap overflow-hidden">
                         <span class="text-zinc-500 dark:text-zinc-400">${prevVal}→</span><span class="font-semibold ${rec.levelUp ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'}">${Utils.esc(rec.text)}</span>
                       </button>
-                      ${isP2 ? `<input data-ex="${ex.id}" data-set="${i}" data-field="wt" type="number" min="0" step="2.5" placeholder="${prevWt || 'kg'}" value="${Utils.esc(row.wt ?? prevWt)}" class="fit-input col-span-2 h-10 rounded-xl surface-subtle px-1.5 text-base sm:text-xs font-semibold tabular text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />` : ''}
-                      <input data-ex="${ex.id}" data-set="${i}" data-field="reps" type="number" min="0" step="${ex.lowerBetter ? '0.01' : '1'}" placeholder="${rec.targetVal}" value="${Utils.esc(row.reps)}" class="fit-input ${isP2 ? 'col-span-2' : 'col-span-3'} h-10 rounded-xl surface-subtle px-2 text-base sm:text-xs font-semibold tabular focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                      <input data-ex="${ex.id}" data-set="${i}" data-field="rir" type="number" min="0" max="5" value="${row.rir ?? defaultRir}" class="fit-input col-span-2 h-10 rounded-xl surface-subtle px-1.5 text-base sm:text-xs tabular text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                      <button data-act="toggle-set" data-ex="${ex.id}" data-exname="${Utils.esc(ex.name)}" data-set="${i}" data-rest="${ex.rest}" data-target="${rec.targetVal}" data-rir="${defaultRir}" type="button" class="col-span-2 h-10 rounded-xl border flex items-center justify-center transition-all ${row.done ? 'bg-emerald-500 border-emerald-500 text-zinc-950' : 'border-zinc-300 dark:border-white/10 hover:border-emerald-500/50'}">
+                      ${isP2 ? `<input data-ex="${ex.id}" data-set="${i}" data-field="wt" type="number" inputmode="decimal" min="0" step="2.5" placeholder="${prevWt || 'kg'}" value="${Utils.esc((row.wt !== '' && row.wt != null) ? row.wt : prevWt)}" class="fit-input col-span-2 h-10 rounded-xl surface-subtle px-1.5 text-base sm:text-xs font-semibold tabular text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />` : ''}
+                      <input data-ex="${ex.id}" data-set="${i}" data-field="reps" type="number" inputmode="decimal" min="0" step="${ex.lowerBetter ? '0.01' : '1'}" placeholder="${rec.targetVal}" value="${Utils.esc(row.reps)}" class="fit-input ${isP2 ? 'col-span-2' : 'col-span-3'} h-10 rounded-xl surface-subtle px-2 text-base sm:text-xs font-semibold tabular focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                      <input data-ex="${ex.id}" data-set="${i}" data-field="rir" type="number" inputmode="numeric" min="0" max="5" value="${row.rir ?? defaultRir}" class="fit-input col-span-2 h-10 rounded-xl surface-subtle px-1.5 text-base sm:text-xs tabular text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                      <button data-act="toggle-set" data-ex="${ex.id}" data-exname="${Utils.esc(ex.name)}" data-set="${i}" data-rest="${ex.rest}" data-target="${rec.targetVal}" data-rir="${defaultRir}" data-wt="${Utils.esc(prevWt)}" type="button" class="col-span-2 h-10 rounded-xl border flex items-center justify-center transition-all ${row.done ? 'bg-emerald-500 border-emerald-500 text-zinc-950' : 'border-zinc-300 dark:border-white/10 hover:border-emerald-500/50'}">
                         <i data-lucide="check" class="w-4 h-4 stroke-[2.5]"></i>
                       </button>
                     </div>`;
@@ -1578,17 +2023,30 @@
     );
 
     const latestBySub = {};
+    const latestDateBySub = {};
     SUBJECTS.forEach((s) => {
-      const m = state.mockScores.filter((x) => x.subject === s.id);
-      latestBySub[s.id] = m.length ? m[m.length - 1].score : s.baseline;
+      const m = (state.mockScores || [])
+        .map((x, idx) => ({ ...x, _idx: idx }))
+        .filter((x) => x.subject === s.id)
+        .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || (a._idx - b._idx));
+      if (m.length) {
+        const last = m[m.length - 1];
+        latestBySub[s.id] = Utils.safeNum(last.score, s.baseline);
+        latestDateBySub[s.id] = last.date ? Utils.formatShortDate(last.date) : 'Logged';
+      } else {
+        latestBySub[s.id] = s.baseline;
+        latestDateBySub[s.id] = 'Baseline';
+      }
     });
-    const theorySum = SUBJECTS.reduce((a, s) => a + latestBySub[s.id], 0);
+    const theorySum = SUBJECTS.reduce((a, s) => a + Utils.safeNum(latestBySub[s.id], 0), 0);
+    const projectedIA = latestBySub.maths < 72 ? 99 : 100;
+    const sortedMocks = [...(state.mockScores || [])].reverse();
 
     return `
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 class="text-2xl font-display font-bold tracking-tight">Study</h1>
-          <p class="text-xs text-zinc-500 tabular mt-0.5">${(theorySum + 100).toFixed(1)} / 500 (${theorySum.toFixed(1)} theory + 100 IA)</p>
+          <p class="text-xs text-zinc-500 tabular mt-0.5">${(theorySum + projectedIA).toFixed(1)} / 500 (${theorySum.toFixed(1)} theory + ${projectedIA} projected IA${projectedIA === 99 ? ' · Maths capped 19/20 until ≥72/80' : ''})</p>
         </div>
         <button data-act="open-mock-modal" type="button" class="tap px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">+ Log Score</button>
       </div>
@@ -1621,14 +2079,35 @@
             const sc = latestBySub[s.id];
             const pct = Utils.pct(sc, 80);
             return `
-            <div class="surface rounded-2xl p-4 space-y-2.5">
-              <div class="text-xs font-semibold text-zinc-600 dark:text-zinc-400">${s.name}</div>
+            <div class="surface rounded-2xl p-4 space-y-2">
+              <div class="flex items-center justify-between gap-1 text-xs font-semibold text-zinc-600 dark:text-zinc-400"><span>${s.name}</span><span class="text-[10px] tabular opacity-70">${s.code}</span></div>
               <div class="text-lg font-display font-bold tabular">${sc}<span class="text-xs font-normal text-zinc-500"> / 80</span></div>
               <div class="h-1.5 rounded-full bg-zinc-100 dark:bg-white/[0.07] overflow-hidden"><div class="h-full bg-indigo-500" style="width:${pct}%"></div></div>
+              <div class="text-[10px] text-zinc-500 tabular">${Utils.esc(latestDateBySub[s.id])}</div>
             </div>`;
           }).join('')}
         </div>
+        <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Conditional 6th subject: PE/PAT (418 · Tue Mar 2 · 10:30 AM – 12:30 PM · 2.00 hrs) — excluded from 500/500 total.</div>
       </section>
+
+      ${sortedMocks.length ? `
+      <section class="space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Mock History</h2>
+        <div class="surface rounded-2xl divide-y divide-zinc-100 dark:divide-white/[0.06] overflow-hidden">
+          ${sortedMocks.slice(0, 12).map((mk) => {
+            const subName = SUBJECTS.find((s) => s.id === mk.subject)?.name || mk.subject;
+            return `
+            <div class="px-5 py-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 shrink-0">${Utils.esc(subName)}</span>
+                <span class="text-sm font-bold tabular">${Utils.safeNum(mk.score, 0)} / 80</span>
+                <span class="text-xs text-zinc-500 tabular">${Utils.formatShortDate(mk.date)}</span>
+              </div>
+              <button data-act="del-mock" data-id="${Utils.esc(mk.id)}" type="button" aria-label="Delete mock score" class="min-h-[34px] min-w-[34px] rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-rose-500 inline-flex items-center justify-center shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>`;
+          }).join('')}
+        </div>
+      </section>` : ''}
 
       <section class="space-y-3">
         <div class="flex items-center justify-between">
@@ -1638,13 +2117,16 @@
         <div class="surface rounded-2xl divide-y divide-zinc-100 dark:divide-white/[0.06] overflow-hidden">
           ${state.mistakes.length === 0 ? `<div class="p-6 text-center text-xs text-zinc-500">No open mistakes logged.</div>` : state.mistakes.map((k) => {
             const subName = SUBJECTS.find((s) => s.id === k.subject)?.name || k.subject || '';
+            const retryDue = k.retryDue || (k.date ? Utils.shiftDateKey(k.date, 2) : null);
+            const retryReady = retryDue && today >= retryDue;
             return `
-            <div class="px-5 py-3.5 flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="text-sm font-medium ${k.mastered ? 'line-through text-zinc-500' : ''}">
-                  ${subName ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 mr-1.5">${Utils.esc(subName)}</span>` : ''}${k.tag ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 mr-1.5">${Utils.esc(k.tag)}</span>` : ''}${Utils.esc(k.chapter)} <span class="text-xs text-rose-600 dark:text-rose-400 tabular">−${k.marksLost}m</span>
+            <div class="px-5 py-3.5 flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-medium leading-snug break-words ${k.mastered ? 'line-through text-zinc-500' : ''}">
+                  ${subName ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 mr-1.5">${Utils.esc(subName)}</span>` : ''}${k.tag ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 mr-1.5">${Utils.esc(k.tag)}</span>` : ''}${Utils.esc(k.chapter)}${Number(k.marksLost) > 0 ? ` <span class="text-xs text-rose-600 dark:text-rose-400 tabular">−${k.marksLost} ${Number(k.marksLost) === 1 ? 'mark' : 'marks'}</span>` : ''}
                 </div>
-                <div class="text-xs text-zinc-600 dark:text-zinc-400 truncate mt-0.5">${Utils.esc(k.fixRule)}</div>
+                <div class="text-xs text-zinc-600 dark:text-zinc-400 break-words whitespace-normal leading-relaxed mt-1">${Utils.esc(k.fixRule)}</div>
+                ${!k.mastered && retryDue ? `<div class="mt-1"><span class="inline-flex text-[10px] font-semibold px-1.5 py-0.5 rounded tabular ${retryReady ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400'}">${retryReady ? '48 hr Cold Retry Due' : `48 hr Retry: ${Utils.formatShortDate(retryDue)}`}</span></div>` : ''}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button data-act="toggle-ks" data-id="${Utils.esc(k.id)}" type="button" class="px-3 min-h-[34px] rounded-lg border text-xs font-semibold ${k.mastered ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400' : 'border-zinc-300 dark:border-white/10'}">${k.mastered ? 'Fixed' : 'Fix'}</button>
@@ -1700,6 +2182,7 @@
         ${state.goals.map((g) => {
           const pct = computeGoalPct(g);
           const col = GOAL_COLORS[g.color] || GOAL_COLORS.indigo;
+          const stepsStats = g.isTree ? computeGetFitStepsStats() : null;
           const subline = g.isTree
             ? `${pct}% · ${treeStats.wDone}/52 W (+1%) · ${treeStats.mDone}/12 M (+4%)`
             : g.isCbseTree
@@ -1720,7 +2203,7 @@
                   ? `<button data-act="open-tree-modal" type="button" class="min-h-[34px] px-3 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500 hover:text-zinc-950 text-xs font-semibold transition-colors">Tree</button>`
                   : g.isCbseTree
                     ? `<button data-act="open-cbse-tree" type="button" class="min-h-[34px] px-3 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white text-xs font-semibold transition-colors">Tree</button>`
-                    : `<button data-act="bump-goal" data-id="${Utils.esc(g.id)}" type="button" class="min-h-[34px] px-2.5 rounded-lg surface-subtle hover:bg-indigo-600 hover:text-white text-xs font-semibold transition-colors tabular">+${g.step}</button>`
+                    : `<button data-act="dec-goal" data-id="${Utils.esc(g.id)}" ${g.current <= 0 ? 'disabled' : ''} aria-label="Decrease goal progress" type="button" class="min-h-[34px] px-2 rounded-lg surface-subtle hover:bg-zinc-200 dark:hover:bg-white/10 text-xs font-semibold transition-colors tabular disabled:opacity-40">−${g.step}</button><button data-act="bump-goal" data-id="${Utils.esc(g.id)}" aria-label="Increase goal progress" type="button" class="min-h-[34px] px-2.5 rounded-lg surface-subtle hover:bg-indigo-600 hover:text-white text-xs font-semibold transition-colors tabular">+${g.step}</button>`
                 }
                 ${isCustom ? `<button data-act="del-goal" data-id="${Utils.esc(g.id)}" type="button" aria-label="Delete goal" class="min-h-[34px] min-w-[34px] rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-rose-500 inline-flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>` : ''}
               </div>
@@ -1741,6 +2224,15 @@
                 }).join('')}
               </div>
             </div>
+
+            ${g.isTree && stepsStats ? `
+            <div class="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2 border border-emerald-500/25 bg-emerald-500/10">
+              <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="footprints" class="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"></i>
+                <span class="text-xs font-semibold text-emerald-800 dark:text-emerald-300 tabular">8,000 Steps Daily · ${stepsStats.days} / ${stepsStats.target} days</span>
+              </div>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md shrink-0 ${stepsStats.todayDone ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-300'}">${stepsStats.todayDone ? 'Today ✓' : 'Pending'}</span>
+            </div>` : ''}
 
             <!-- Unlockable Reward Strip -->
             <div class="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 border ${isDone ? 'bg-amber-500/15 border-amber-400/40' : 'surface-subtle'}">
@@ -1766,14 +2258,17 @@
     return `
       <div class="flex items-center justify-between gap-3">
         <h1 class="text-2xl font-display font-bold tracking-tight">Review</h1>
-        <button data-act="sync-sheet" type="button" class="tap px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Sync Sheet</button>
+        <div class="flex items-center gap-2">
+          <button data-act="pull-sheet" type="button" class="tap px-3.5 rounded-xl surface text-xs font-semibold">Pull Sheet</button>
+          <button data-act="sync-sheet" type="button" class="tap px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Sync Sheet</button>
+        </div>
       </div>
 
       ${renderAestheticHeatmap(cons, comp.pct, '20-Week Consistency')}
 
       <section class="surface rounded-2xl p-6 space-y-3">
         <h2 class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Hall of Victories</h2>
-        ${state.victories.length === 0 ? `<p class="text-xs text-zinc-600 dark:text-zinc-400">Complete any goal on Today to unlock your first trophy.</p>` : `
+        ${state.victories.length === 0 ? `<p class="text-xs text-zinc-600 dark:text-zinc-400">Complete any goal on Goals to unlock your first trophy.</p>` : `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           ${state.victories.map((v) => `
             <div class="rounded-xl surface-subtle p-4 flex items-center justify-between">
@@ -1887,9 +2382,9 @@
         <div class="flex items-start justify-between gap-3 shrink-0">
           <div>
             <h3 class="text-base font-display font-bold">GET FIT — 2027 Goal Tree</h3>
-            <p class="text-xs text-zinc-400 tabular mt-0.5">${st.pct}% Total · ${st.wDone}/52 Weekly (+1%) · ${st.mDone}/12 Monthly (+4%)</p>
+            <p class="text-xs text-zinc-600 dark:text-zinc-400 tabular mt-0.5">${st.pct}% Total · ${st.wDone}/52 Weekly (+1%) · ${st.mDone}/12 Monthly (+4%) · 8k Steps: ${computeGetFitStepsStats().days}/365 d</p>
           </div>
-          <button id="xc" type="button" class="tap text-zinc-400">✕</button>
+          <button id="xc" type="button" aria-label="Close modal" class="tap text-zinc-600 dark:text-zinc-400">✕</button>
         </div>
         <div class="h-2 rounded-full bg-zinc-100 dark:bg-white/[0.07] overflow-hidden shrink-0">
           <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width:${st.pct}%"></div>
@@ -1927,6 +2422,15 @@
     };
 
     openModal(renderTreeBody(), (r, close) => {
+      const refreshKeepScroll = () => {
+        const prev = r.querySelector('.overflow-y-auto');
+        const top = prev ? prev.scrollTop : 0;
+        r.firstElementChild.innerHTML = renderTreeBody();
+        const next = r.querySelector('.overflow-y-auto');
+        if (next) next.scrollTop = top;
+        bindTreeEvents();
+        if (window.lucide) lucide.createIcons();
+      };
       const bindTreeEvents = () => {
         r.querySelector('#xc').onclick = close;
         r.querySelector('#tt-m').onclick = () => { treeTab = 'monthly'; r.firstElementChild.innerHTML = renderTreeBody(); bindTreeEvents(); if (window.lucide) lucide.createIcons(); };
@@ -1936,12 +2440,10 @@
             const item = state.getFitTree.monthly.find((x) => x.id === btn.dataset.treeM);
             if (!item) return;
             item.done = !item.done;
-            syncGetFitGoalFromTree(true);
-            if (item.done && computeGetFitTreeStats().pct < 100) { Sound.play('done'); fireConfettiBurst(false); }
+            syncGetFitGoalFromTree(true, true);
+            if (item.done && computeGetFitTreeStats().pct < 100) { Sound.play('done'); fireConfettiBurst(false); FX.goalStep(btn, '+4% BOSS CLEARED'); }
             render();
-            if (computeGetFitTreeStats().pct < 100) {
-              r.firstElementChild.innerHTML = renderTreeBody(); bindTreeEvents(); if (window.lucide) lucide.createIcons();
-            }
+            refreshKeepScroll();
           };
         });
         r.querySelectorAll('[data-tree-w]').forEach((btn) => {
@@ -1949,11 +2451,10 @@
             const item = state.getFitTree.weekly.find((x) => x.id === btn.dataset.treeW);
             if (!item) return;
             item.done = !item.done;
-            syncGetFitGoalFromTree(true);
+            if (item.done) FX.goalStep(btn, '+1% WEEK LOCKED');
+            syncGetFitGoalFromTree(true, true);
             render();
-            if (computeGetFitTreeStats().pct < 100) {
-              r.firstElementChild.innerHTML = renderTreeBody(); bindTreeEvents(); if (window.lucide) lucide.createIcons();
-            }
+            refreshKeepScroll();
           };
         });
       };
@@ -1970,7 +2471,7 @@
             <h3 class="text-base font-display font-bold">500/500 Class 10 CBSE · System D v3.0</h3>
             <div class="text-xs text-zinc-600 dark:text-zinc-400 tabular mt-0.5">${st.pct}% · ${st.done}/10 Subgoals (+10% each)</div>
           </div>
-          <button id="xc" type="button" class="tap text-zinc-400">✕</button>
+          <button id="xc" type="button" aria-label="Close modal" class="tap text-zinc-600 dark:text-zinc-400">✕</button>
         </div>
         <div class="h-2 rounded-full bg-zinc-100 dark:bg-white/[0.08] overflow-hidden">
           <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-300" style="width:${st.pct}%"></div>
@@ -2001,6 +2502,7 @@
             if (!sg) return;
             const prevPct = computeCbseTreeStats().pct;
             sg.done = !sg.done;
+            if (sg.done) FX.goalStep(btn, '+10% CBSE SUBGOAL');
             syncCbseGoalFromTree(false);
             render();
             const nowPct = computeCbseTreeStats().pct;
@@ -2009,7 +2511,11 @@
               close();
               if (g) triggerGoalVictory(g);
             } else {
+              const prev = r.querySelector('.overflow-y-auto');
+              const top = prev ? prev.scrollTop : 0;
               r.firstElementChild.innerHTML = renderBody();
+              const next = r.querySelector('.overflow-y-auto');
+              if (next) next.scrollTop = top;
               bind();
               if (window.lucide) lucide.createIcons();
             }
@@ -2065,12 +2571,13 @@
         if (!title) return Utils.toast('Enter a task name', 'err');
         const goalId = goalSel.value;
         state.todos.push({
-          id: 't_' + Date.now(), title,
+          id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), title,
           time: r.querySelector('#td-time').value.trim() || 'Today',
           goalId,
           goalDelta: goalId ? Math.max(1, Utils.safeNum(deltaIn.value, 1)) : 0,
           done: false
         });
+        syncTodayCompletion();
         saveState('Task added'); close(); render();
       };
     });
@@ -2138,7 +2645,7 @@
       <div class="flex justify-between items-center"><h3 class="text-base font-display font-bold">Log Score (/80)</h3><button id="xc" type="button" class="tap text-zinc-400">✕</button></div>
       <form id="mk-form" class="space-y-3">
         <select id="mk-sub" class="w-full h-11 rounded-xl surface-subtle px-3 text-sm">${SUBJECTS.map((s) => `<option value="${s.id}">${s.name}</option>`).join('')}</select>
-        <input id="mk-score" type="number" step="0.5" min="0" max="80" placeholder="Score / 80" class="w-full h-11 rounded-xl surface-subtle px-3 text-sm tabular" />
+        <input id="mk-score" type="number" inputmode="decimal" step="0.5" min="0" max="80" placeholder="Score / 80" class="w-full h-11 rounded-xl surface-subtle px-3 text-sm tabular" />
         <button id="mk-save" type="submit" class="w-full tap rounded-xl bg-indigo-600 text-white text-sm font-semibold">Save</button>
       </form>
     `, (r, close) => {
@@ -2148,7 +2655,9 @@
         const sc = Utils.safeNum(r.querySelector('#mk-score').value, -1);
         if (sc < 0 || sc > 80) return Utils.toast('Enter 0 to 80', 'err');
         const rounded = Math.round(sc * 2) / 2;
-        state.mockScores.push({ id: 'mk_' + Date.now(), subject: r.querySelector('#mk-sub').value, score: rounded, date: getTodayKey() });
+        state.mockScores.push({ id: 'mk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), subject: r.querySelector('#mk-sub').value, score: rounded, date: getTodayKey() });
+        FX.banner(`📘 SCORE LOGGED · ${rounded}/80`, 'bg-indigo-600/95 text-white border border-indigo-400');
+        Sound.play('tick');
         saveState(`Saved ${rounded}/80`); close(); render();
       };
     });
@@ -2163,8 +2672,8 @@
           <select id="ks-tag" class="h-11 rounded-xl surface-subtle px-3 text-sm"><option value="Concept">Concept</option><option value="Recall">Recall</option><option value="Slip">Slip</option></select>
         </div>
         <input id="ks-ch" type="text" placeholder="Chapter / Topic" class="w-full h-11 rounded-xl surface-subtle px-3 text-sm" />
-        <input id="ks-m" type="number" min="0" step="0.5" value="2" placeholder="Marks lost" class="w-full h-11 rounded-xl surface-subtle px-3 text-sm tabular" />
-        <input id="ks-fix" type="text" placeholder="Fix rule" class="w-full h-11 rounded-xl surface-subtle px-3 text-sm" />
+        <input id="ks-m" type="number" inputmode="decimal" min="0" max="80" step="0.5" value="2" placeholder="Marks lost" class="w-full h-11 rounded-xl surface-subtle px-3 text-sm tabular" />
+        <textarea id="ks-fix" rows="2" placeholder="Fix rule (specific Concept / Recall / Slip action)" class="w-full rounded-xl surface-subtle p-3 text-sm"></textarea>
         <button id="ks-save" type="submit" class="w-full tap rounded-xl bg-indigo-600 text-white text-sm font-semibold">Save</button>
       </form>
     `, (r, close) => {
@@ -2174,8 +2683,10 @@
         const chapter = r.querySelector('#ks-ch').value.trim(), fixRule = r.querySelector('#ks-fix').value.trim();
         const marks = Utils.safeNum(r.querySelector('#ks-m').value, -1);
         if (!chapter || !fixRule) return Utils.toast('Fill chapter & fix rule', 'err');
-        if (marks < 0) return Utils.toast('Marks lost must be 0 or more', 'err');
-        state.mistakes.push({ id: 'ks_' + Date.now(), subject: r.querySelector('#ks-sub').value, tag: r.querySelector('#ks-tag')?.value || 'Concept', chapter, marksLost: marks, fixRule, mastered: false });
+        if (/silly\s+mistake/i.test(fixRule)) return Utils.toast('Ban "silly mistake" — name the exact Concept, Recall, or Slip fix', 'err');
+        if (marks < 0 || marks > 80) return Utils.toast('Marks lost must be 0 to 80', 'err');
+        const tKey = getTodayKey();
+        state.mistakes.push({ id: 'ks_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), subject: r.querySelector('#ks-sub').value, tag: r.querySelector('#ks-tag')?.value || 'Concept', chapter, marksLost: marks, fixRule, date: tKey, retryDue: Utils.shiftDateKey(tKey, 2), mastered: false });
         saveState('Saved'); close(); render();
       };
     });
@@ -2244,14 +2755,19 @@
       if (t) {
         const was100 = getDailyCompletion().pct === 100;
         t.done = !t.done;
+        if (t.id === 't_steps_8k' || (t.goalId === 'g_getfit' && /8,?000|8k\s*steps/i.test(t.title))) {
+          day.steps8kDone = Boolean(t.done);
+        }
         if (t.goalId) adjustGoalProgress(t.goalId, t.done ? Utils.safeNum(t.goalDelta, 1) : -Utils.safeNum(t.goalDelta, 1));
         const nowComp = getDailyCompletion();
         day.completionPct = nowComp.pct;
         saveState();
         if (!was100 && nowComp.pct === 100 && nowComp.total > 0) {
-          Sound.play('done');
-          fireConfettiBurst(false);
+          FX.dayComplete();
           Utils.toast('100% done today', 'ok');
+        } else if (t.done) {
+          const isSteps = t.id === 't_steps_8k' || (t.goalId === 'g_getfit' && /8,?000|8k\s*steps/i.test(t.title));
+          FX.todoDone(el, isSteps);
         }
         render();
       }
@@ -2259,6 +2775,7 @@
       const t = state.todos.find((x) => x.id === el.dataset.id);
       if (t && t.done && t.goalId) adjustGoalProgress(t.goalId, -Utils.safeNum(t.goalDelta, 1));
       state.todos = state.todos.filter((x) => x.id !== el.dataset.id);
+      syncTodayCompletion();
       saveState(); render();
     } else if (act === 'del-goal') {
       state.goals = state.goals.filter((x) => x.id !== el.dataset.id);
@@ -2266,7 +2783,9 @@
       saveState('Goal removed'); render();
     } else if (act === 'toggle-sleep-lock') {
       day.sleep.locked = !day.sleep.locked;
-      saveState(day.sleep.locked ? 'Sleep locked (10:30 PM – 7:30 AM)' : 'Sleep unlocked');
+      const win = getSleepRampWindow(getTodayKey()).window;
+      if (day.sleep.locked) FX.logAction(el, 'SLEEP LOCKED 🌙', 'indigo');
+      saveState(day.sleep.locked ? `Sleep locked (${win})` : 'Sleep unlocked');
       render();
     } else if (act === 'adj-sleep') {
       day.sleep.hours = Math.max(4, Math.min(12, Math.round((day.sleep.hours + Number(el.dataset.val)) * 10) / 10));
@@ -2277,7 +2796,10 @@
     else if (act === 'open-cbse-tree') { openCbseTreeModal(); }
     else if (act === 'bump-goal') {
       const g = state.goals.find((x) => x.id === el.dataset.id);
-      if (g) { adjustGoalProgress(g.id, Utils.safeNum(g.step, 1)); render(); }
+      if (g) { FX.goalStep(el, `+${g.step} ${g.unit || ''}`.trim()); adjustGoalProgress(g.id, Utils.safeNum(g.step, 1)); render(); }
+    } else if (act === 'dec-goal') {
+      const g = state.goals.find((x) => x.id === el.dataset.id);
+      if (g) { adjustGoalProgress(g.id, -Utils.safeNum(g.step, 1)); render(); }
     } else if (act === 'replay-victory') {
       const g = state.goals.find((x) => x.id === el.dataset.id);
       if (g) triggerGoalVictory(g);
@@ -2288,17 +2810,25 @@
     else if (act === 'toggle-pe-guard') { state.peExamGuard = !state.peExamGuard; saveState(); render(); }
     else if (act === 'fill-target') {
       const exId = el.dataset.ex, idx = Number(el.dataset.set), val = el.dataset.val, defRir = Utils.safeNum(el.dataset.rir, 1), defWt = el.dataset.wt ?? '';
-      if (!day.workout.draftLogs[exId]) day.workout.draftLogs[exId] = [];
-      if (!day.workout.draftLogs[exId][idx]) day.workout.draftLogs[exId][idx] = { wt: defWt, reps: val, rir: defRir, done: false };
-      else { day.workout.draftLogs[exId][idx].reps = val; if (state.fitPhase === 'p1' && selectedFitDay === 'thu' && state.peExamGuard) day.workout.draftLogs[exId][idx].rir = 3; }
+      if (!Array.isArray(day.workout.draftLogs[exId])) day.workout.draftLogs[exId] = [];
+      for (let i = 0; i <= idx; i++) {
+        if (!day.workout.draftLogs[exId][i]) day.workout.draftLogs[exId][i] = { wt: defWt, reps: '', rir: defRir, done: false };
+      }
+      day.workout.draftLogs[exId][idx].reps = val;
+      if (defWt !== '' && !day.workout.draftLogs[exId][idx].wt) day.workout.draftLogs[exId][idx].wt = defWt;
+      if (state.fitPhase === 'p1' && selectedFitDay === 'thu' && state.peExamGuard) day.workout.draftLogs[exId][idx].rir = 3;
       saveState(); render();
     } else if (act === 'toggle-set') {
-      const exId = el.dataset.ex, idx = Number(el.dataset.set), rest = Number(el.dataset.rest), tgt = el.dataset.target, defRir = Utils.safeNum(el.dataset.rir, 1);
-      if (!day.workout.draftLogs[exId]) day.workout.draftLogs[exId] = [];
-      if (!day.workout.draftLogs[exId][idx]) day.workout.draftLogs[exId][idx] = { wt: '', reps: tgt, rir: defRir, done: false };
+      const exId = el.dataset.ex, idx = Number(el.dataset.set), rest = Number(el.dataset.rest), tgt = el.dataset.target, defRir = Utils.safeNum(el.dataset.rir, 1), defWt = el.dataset.wt ?? '';
+      if (!Array.isArray(day.workout.draftLogs[exId])) day.workout.draftLogs[exId] = [];
+      for (let i = 0; i <= idx; i++) {
+        if (!day.workout.draftLogs[exId][i]) day.workout.draftLogs[exId][i] = { wt: defWt, reps: '', rir: defRir, done: false };
+      }
       if (!day.workout.draftLogs[exId][idx].reps) day.workout.draftLogs[exId][idx].reps = tgt;
+      if (defWt !== '' && !day.workout.draftLogs[exId][idx].wt) day.workout.draftLogs[exId][idx].wt = defWt;
       day.workout.draftLogs[exId][idx].done = !day.workout.draftLogs[exId][idx].done;
       if (day.workout.draftLogs[exId][idx].done) {
+        FX.setLocked(el);
         const restSec = rest > 0 ? rest : 60;
         restTimer.start(restSec, `Rest · ${el.dataset.exname || 'Set'} · Set ${idx + 1}`);
       }
@@ -2316,9 +2846,8 @@
       const newPRCount = nextPRs.filter((p) => !prevPRs[p.id] || p.reps !== prevPRs[p.id].reps || p.wt !== prevPRs[p.id].wt).length;
       day.workout.dayKey = selectedFitDay;
       day.workout.status = day.workout.mode === 'floor' ? 'Floor' : 'Done';
-      if (newPRCount > 0) { Sound.play('pr'); saveState(`Session saved · ${newPRCount} New PR!`); }
-      else saveState('Session saved');
-      fireConfettiBurst(false);
+      if (newPRCount > 0) { FX.newPR(newPRCount); saveState(`Session saved · ${newPRCount} New PR!`); }
+      else { FX.workoutDone(); saveState('Session saved'); }
       render();
     } else if (act === 'save-body-measurements') {
       const g = (id) => { const v = document.getElementById(id)?.value; return v !== undefined && v !== '' ? Utils.safeNum(v, null) : null; };
@@ -2328,24 +2857,30 @@
       if (vals.some((v) => v <= 0)) return Utils.toast('Values must be positive', 'err');
       const idx = state.recompEntries.findIndex((r) => r.date === rec.date);
       if (idx >= 0) Object.keys(rec).forEach((k) => { if (rec[k] !== null) state.recompEntries[idx][k] = rec[k]; });
-      else state.recompEntries.push(rec);
+      else state.recompEntries.push({ ...rec, isBaseline: rec.date === '2027-01-01' });
+      state.recompEntries.sort((a, b) => a.date.localeCompare(b.date));
+      FX.logAction(el, 'METRICS LOGGED 📏', 'sky');
       saveState('Measurements saved'); render();
     } else if (act === 'cd-filter') { countdownFilter = el.dataset.val; render(); }
     else if (act === 'open-mock-modal') { openMockModal(); }
+    else if (act === 'del-mock') {
+      state.mockScores = (state.mockScores || []).filter((x) => x.id !== el.dataset.id);
+      saveState('Mock score removed'); render();
+    }
     else if (act === 'open-ks-modal') { openMistakeModal(); }
-    else if (act === 'toggle-ks') { const k = state.mistakes.find((x) => x.id === el.dataset.id); if (k) { k.mastered = !k.mastered; saveState(); render(); } }
+    else if (act === 'toggle-ks') { const k = state.mistakes.find((x) => x.id === el.dataset.id); if (k) { k.mastered = !k.mastered; if (k.mastered) FX.logAction(el, 'MISTAKE FIXED ✓', 'emerald'); saveState(); render(); } }
     else if (act === 'del-ks') { state.mistakes = state.mistakes.filter((x) => x.id !== el.dataset.id); saveState('Removed'); render(); }
     else if (act === 'fuel-phase') { state.fuelPhase = el.dataset.val; saveState(); render(); }
     else if (act === 'toggle-rest-fuel') { day.fuel.restDayOverride = !day.fuel.restDayOverride; if (day.fuel.restDayOverride) day.fuel.wheyTaken = false; saveState(); render(); }
     else if (act === 'tap-water') { const i = Number(el.dataset.idx); day.fuel.waterCups = day.fuel.waterCups === i ? i - 1 : i; saveState(); render(); }
-    else if (act === 'toggle-creatine') { day.fuel.creatine = !day.fuel.creatine; saveState(day.fuel.creatine ? 'Creatine 3g logged' : 'Creatine unchecked'); render(); }
-    else if (act === 'toggle-quick-diet') { day.fuel.dietDone = !day.fuel.dietDone; saveState(day.fuel.dietDone ? 'Diet target hit!' : 'Diet unchecked'); render(); }
-    else if (act === 'toggle-quick-water') { day.fuel.waterCups = (day.fuel.waterCups || 0) >= 14 ? 0 : 14; saveState(day.fuel.waterCups >= 14 ? '3.5L water logged' : 'Water reset'); render(); }
+    else if (act === 'toggle-creatine') { day.fuel.creatine = !day.fuel.creatine; if (day.fuel.creatine) FX.logAction(el, '3g CREATINE ⚡', 'emerald'); saveState(day.fuel.creatine ? 'Creatine 3g logged' : 'Creatine unchecked'); render(); }
+    else if (act === 'toggle-quick-diet') { day.fuel.dietDone = !day.fuel.dietDone; if (day.fuel.dietDone) FX.logAction(el, 'FUEL LOCKED 🥗', 'emerald'); saveState(day.fuel.dietDone ? 'Diet target hit!' : 'Diet unchecked'); render(); }
+    else if (act === 'toggle-quick-water') { day.fuel.waterCups = (day.fuel.waterCups || 0) >= 14 ? 0 : 14; if (day.fuel.waterCups >= 14) FX.logAction(el, '3.5 L HYDRATED 💧', 'sky'); saveState(day.fuel.waterCups >= 14 ? '3.5L water logged' : 'Water reset'); render(); }
     else if (act === 'edit-reward') { openEditRewardModal(el.dataset.id); }
     else if (act === 'open-weekly-modal') { openWeeklyGoalModal(); }
     else if (act === 'toggle-weekly-goal') {
       const w = (state.weeklyGoals || []).find((x) => x.id === el.dataset.id);
-      if (w) { w.done = !w.done; if (w.done) Sound.play('done'); saveState(w.done ? 'Weekly goal hit!' : 'Unchecked'); render(); }
+      if (w) { w.done = !w.done; if (w.done) { Sound.play('done'); FX.goalStep(el, 'WEEKLY HIT ★'); } saveState(w.done ? 'Weekly goal hit!' : 'Unchecked'); render(); }
     } else if (act === 'del-weekly-goal') {
       state.weeklyGoals = (state.weeklyGoals || []).filter((x) => x.id !== el.dataset.id);
       saveState('Weekly goal removed'); render();
@@ -2359,12 +2894,13 @@
       saveState(); render();
     } else if (act === 'open-meal-modal') { openCustomMealModal(); }
     else if (act === 'recomp-mode') { recompMode = el.dataset.val; render(); }
+    else if (act === 'pull-sheet') { pullFromSheet({ silent: false, force: true }); }
     else if (act === 'sync-sheet') { syncToSheet(); }
     else if (act === 'export-json') { Utils.downloadFile(JSON.stringify(state, null, 2), `APEX_Backup_${getTodayKey()}.json`, 'application/json'); Utils.toast('Backup downloaded', 'ok'); }
     else if (act === 'import-json') { document.getElementById('json-import-input')?.click(); }
     else if (act === 'reset-all') {
       const yes = await Utils.confirmModal({ title: 'Reset all data?', message: 'Clears local logs and restores your baseline.', confirmText: 'Reset', danger: true });
-      if (yes) { state = createDefaultState(); saveState('Reset done'); applyTheme(); render(); }
+      if (yes) { remoteExtra = {}; lastPullAt = 0; state = createDefaultState(); saveState('Reset done'); applyTheme(); render(); }
     }
   });
 
@@ -2377,8 +2913,10 @@
     const exList = (isFloor && plan.floor.length) ? plan.floor : plan.exercises;
     const ex = exList.find((x) => x.id === exId);
     const defRir = (state.fitPhase === 'p1' && selectedFitDay === 'thu' && state.peExamGuard && !isFloor) ? 3 : (ex?.rir ?? 1);
-    if (!day.workout.draftLogs[exId]) day.workout.draftLogs[exId] = [];
-    if (!day.workout.draftLogs[exId][idx]) day.workout.draftLogs[exId][idx] = { wt: '', reps: '', rir: defRir, done: false };
+    if (!Array.isArray(day.workout.draftLogs[exId])) day.workout.draftLogs[exId] = [];
+    for (let i = 0; i <= idx; i++) {
+      if (!day.workout.draftLogs[exId][i]) day.workout.draftLogs[exId][i] = { wt: '', reps: '', rir: defRir, done: false };
+    }
     day.workout.draftLogs[exId][idx][f] = target.value;
     saveState();
     if (ex) {
@@ -2399,11 +2937,30 @@
       e.target.files[0].text().then((txt) => {
         try {
           const parsed = JSON.parse(txt);
-          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || parsed.schemaVersion !== 'APEX_2027_V4' || !Array.isArray(parsed.goals)) {
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
             throw new Error('Invalid APEX backup schema');
           }
-          state = { ...createDefaultState(), ...parsed };
-          saveState('Backup restored'); applyTheme(); render();
+          if (parsed.schemaVersion === 'APEX_2027_V4' && Array.isArray(parsed.goals)) {
+            const def = createDefaultState();
+            remoteExtra = {};
+            state = {
+              ...def,
+              ...parsed,
+              getFitTree: parsed.getFitTree && Array.isArray(parsed.getFitTree.weekly) ? parsed.getFitTree : def.getFitTree,
+              cbseTree: Array.isArray(parsed.cbseTree) && parsed.cbseTree.length === 10 ? parsed.cbseTree : def.cbseTree,
+              dailyLogs: parsed.dailyLogs && typeof parsed.dailyLogs === 'object' ? parsed.dailyLogs : def.dailyLogs,
+              recompEntries: Array.isArray(parsed.recompEntries) && parsed.recompEntries.length ? parsed.recompEntries : def.recompEntries
+            };
+            syncGetFitGoalFromTree(false, false);
+            syncCbseGoalFromTree(false, false);
+            syncTodayCompletion();
+            saveState('Backup restored'); applyTheme(); render();
+          } else if (Array.isArray(parsed.todos) || Array.isArray(parsed.todayBlocks) || Array.isArray(parsed.goals)) {
+            mergeRemoteState(parsed, true);
+            Utils.toast('Sheet export imported', 'ok');
+          } else {
+            throw new Error('Invalid APEX backup schema');
+          }
         } catch (_) { Utils.toast('Invalid APEX backup file', 'err'); }
       });
       e.target.value = '';
@@ -2420,10 +2977,18 @@
     }
   });
 
-  syncGetFitGoalFromTree(false);
-  syncCbseGoalFromTree(false);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastPullAt > 30000) {
+      pullFromSheet({ silent: true, force: false });
+    }
+  });
+
+  syncGetFitGoalFromTree(false, false);
+  syncCbseGoalFromTree(false, false);
+  syncTodayCompletion();
   applyTheme();
   render();
+  pullFromSheet({ silent: true, force: false });
 })();
 </script>
 </body>
