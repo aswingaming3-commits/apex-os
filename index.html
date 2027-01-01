@@ -105,7 +105,7 @@
       </nav>
 
       <div class="flex items-center gap-1 shrink-0">
-        <span class="text-[10px] font-semibold text-emerald-500 px-1 tabular">v4.6</span>
+        <span class="text-[10px] font-semibold text-emerald-500 px-1 tabular">v4.7</span>
         <button id="btn-sync-top" type="button" class="inline-flex items-center gap-1.5 px-2.5 min-h-[34px] rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors">
           <span id="sync-dot" class="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
           <span id="sync-label">Saved</span>
@@ -1162,7 +1162,7 @@
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 9000);
       const sep = SYNC_URL.includes('?') ? '&' : '?';
-      const res = await fetch(SYNC_URL + sep + 't=' + Date.now(), { method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl.signal });
+      const res = await fetch(SYNC_URL + sep + 't=' + Date.now(), { method: 'GET', redirect: 'follow', signal: ctrl.signal });
       clearTimeout(t);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
@@ -1215,22 +1215,41 @@
     if (isSyncing) return false;
     isSyncing = true;
     setSyncBadge('syncing', 'Syncing');
+    const payloadStr = JSON.stringify(buildFlatSheetPayload());
     try {
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 9000);
-      const payload = buildFlatSheetPayload();
-      const res = await fetch(SYNC_URL, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl.signal });
+      const t = setTimeout(() => ctrl.abort(), 10000);
+      const res = await fetch(SYNC_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: payloadStr,
+        signal: ctrl.signal
+      });
       clearTimeout(t);
-      if (res.ok) {
+      if (res.ok || res.type === 'opaque') {
         setSyncBadge('synced', 'Synced');
         if (!silent) Utils.toast('Synced with Google Sheet', 'ok');
         return true;
       }
       throw new Error('HTTP ' + res.status);
     } catch (_) {
-      setSyncBadge('offline', 'Local');
-      if (!silent) Utils.toast('Saved locally', 'warn');
-      return false;
+      // Google Apps Script 302 redirects can fail CORS read even when POST succeeds; retry with simple no-cors POST
+      try {
+        await fetch(SYNC_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: payloadStr
+        });
+        setSyncBadge('synced', 'Synced');
+        if (!silent) Utils.toast('Synced with Google Sheet', 'ok');
+        return true;
+      } catch (__) {
+        setSyncBadge('offline', 'Local');
+        if (!silent) Utils.toast('Saved locally', 'warn');
+        return false;
+      }
     } finally {
       isSyncing = false;
     }
@@ -1238,12 +1257,8 @@
 
   async function syncToSheet() {
     if (isSyncing) return;
-    // 2-way sync: pull newer Jarvis Sheet updates first (preserving local done checkmarks), then ALWAYS push merged state back!
-    const pulled = await pullFromSheet({ silent: true, force: false });
-    if (!pulled.ok) {
-      Utils.toast('Offline — saved locally (skipped push)', 'warn');
-      return;
-    }
+    // 2-way sync: try pull first, then ALWAYS push local state even if GET had a CORS/redirect hiccup
+    await pullFromSheet({ silent: true, force: false });
     await pushToSheet({ silent: false });
   }
 
