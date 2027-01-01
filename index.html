@@ -895,7 +895,16 @@
     if (!merged.dailyLogs[today]) merged.dailyLogs[today] = createEmptyDay(today);
     if (!Array.isArray(merged.goals) || !merged.goals.length) merged.goals = def.goals;
     if (!Array.isArray(merged.weeklyGoals)) merged.weeklyGoals = def.weeklyGoals;
-    if (!Array.isArray(merged.todos)) merged.todos = def.todos;
+    if (!Array.isArray(merged.todos) || !merged.todos.length) merged.todos = def.todos;
+    if (merged.todos.some((t) => t && /^t[1-6]$/.test(String(t.id || '')) && /Science Mock #1|Maths Mock|Pull-Up/i.test(String(t.title || '')))) {
+      merged.todos = def.todos;
+    }
+    if (!merged.todos.some((t) => t && (t.id === 't_steps_8k' || (t.goalId === 'g_getfit' && /8,?000|8k\s*steps/i.test(String(t.title || '')))))) {
+      const stepsDef = def.todos.find((t) => t.id === 't_steps_8k') || { id: 't_steps_8k', title: 'Hit 8,000 steps daily (NEAT)', time: 'Daily', goalId: 'g_getfit', goalDelta: 1, done: false };
+      const gymIdx = merged.todos.findIndex((t) => t && t.id === 't_gym');
+      if (gymIdx >= 0) merged.todos.splice(gymIdx + 1, 0, { ...stepsDef });
+      else merged.todos.push({ ...stepsDef });
+    }
     if (!Array.isArray(merged.victories)) merged.victories = [];
     if (!Array.isArray(merged.workoutHistory)) merged.workoutHistory = [];
     if (!Array.isArray(merged.mistakes)) merged.mistakes = [];
@@ -1012,6 +1021,12 @@
         return t;
       });
       if (nextTodos.length) {
+        if (!nextTodos.some((t) => t.id === 't_steps_8k' || (t.goalId === 'g_getfit' && /8,?000|8k\s*steps/i.test(t.title)))) {
+          const stepsDef = { id: 't_steps_8k', title: 'Hit 8,000 steps daily (NEAT)', time: 'Daily', goalId: 'g_getfit', goalDelta: 1, done: Boolean(localDoneById.get('t_steps_8k')) };
+          const gymIdx = nextTodos.findIndex((t) => t.id === 't_gym');
+          if (gymIdx >= 0) nextTodos.splice(gymIdx + 1, 0, stepsDef);
+          else nextTodos.push(stepsDef);
+        }
         state.todos = nextTodos;
         changed = true;
       }
