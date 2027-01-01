@@ -105,6 +105,7 @@
       </nav>
 
       <div class="flex items-center gap-1 shrink-0">
+        <span class="text-[10px] font-semibold text-emerald-500 px-1 tabular">v4.6</span>
         <button id="btn-sync-top" type="button" class="inline-flex items-center gap-1.5 px-2.5 min-h-[34px] rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors">
           <span id="sync-dot" class="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
           <span id="sync-label">Saved</span>
@@ -931,10 +932,20 @@
     if (gFit) gFit.title = 'GET FIT — 2027 Six-Pack & V-Taper (12% BF)';
     const gPull = merged.goals.find((x) => x.id === 'g_pullup');
     if (gPull) { gPull.title = '12–15 Strict Pull-Ups'; if (gPull.target < 12) gPull.target = 12; }
+    const jan1Def = { date: '2027-01-01', weightKg: 68.65, waistIn: 38.0, chestIn: 37.5, shouldersIn: 43.0, armsIn: 12.8, neckIn: 13.0, thighIn: 24.5, sprint60mSec: null, isBaseline: true };
     const jan1 = merged.recompEntries.find((r) => r.date === '2027-01-01');
     if (jan1) {
+      if (jan1.weightKg == null || jan1.weightKg === 69 || jan1.weightKg === 69.0) jan1.weightKg = 68.65;
+      if (jan1.waistIn == null) jan1.waistIn = 38.0;
+      if (jan1.chestIn == null) jan1.chestIn = 37.5;
+      if (jan1.shouldersIn == null || jan1.shouldersIn < 30) jan1.shouldersIn = 43.0;
+      if (jan1.armsIn == null) jan1.armsIn = 12.8;
+      if (jan1.neckIn == null) jan1.neckIn = 13.0;
       if (jan1.thighIn == null) jan1.thighIn = 24.5;
-      if (jan1.shouldersIn == null) jan1.shouldersIn = 43.0;
+      jan1.isBaseline = true;
+    } else {
+      merged.recompEntries.push(jan1Def);
+      merged.recompEntries.sort((a, b) => a.date.localeCompare(b.date));
     }
     return merged;
   })();
@@ -1111,6 +1122,7 @@
           shouldersIn: cleanSh,
           armsIn: toPosNum(m.biceps ?? m.arms) ?? (idx >= 0 ? state.recompEntries[idx].armsIn : 12.8),
           neckIn: toPosNum(m.neck) ?? (idx >= 0 ? state.recompEntries[idx].neckIn : 13.0),
+          thighIn: toPosNum(m.rightThigh ?? m.thigh) ?? (idx >= 0 ? state.recompEntries[idx].thighIn : (m.date === '2027-01-01' ? 24.5 : null)),
           sprint60mSec: idx >= 0 ? state.recompEntries[idx].sprint60mSec : null,
           isBaseline: m.date === '2027-01-01'
         };
@@ -1841,9 +1853,10 @@
     };
     const latest = {
       weightKg: latestOf('weightKg'), waistIn: latestOf('waistIn'), chestIn: latestOf('chestIn'),
-      shouldersIn: latestOf('shouldersIn'), armsIn: latestOf('armsIn'), neckIn: latestOf('neckIn'), sprint60mSec: latestOf('sprint60mSec')
+      shouldersIn: latestOf('shouldersIn'), armsIn: latestOf('armsIn'), neckIn: latestOf('neckIn'),
+      thighIn: latestOf('thighIn'), sprint60mSec: latestOf('sprint60mSec')
     };
-    const base = { weightKg: 68.65, waistIn: 38.0, chestIn: 37.5, shouldersIn: 43.0, armsIn: 12.8, neckIn: 13.0, sprint60mSec: 8.02 };
+    const base = { weightKg: 68.65, waistIn: 38.0, chestIn: 37.5, shouldersIn: 43.0, armsIn: 12.8, neckIn: 13.0, thighIn: 24.5, sprint60mSec: 8.02 };
     const deltaStr = (cur, b, unit, lowerGood = true) => {
       if (cur == null) return '—';
       const d = Math.round((cur - b) * 100) / 100;
@@ -1874,15 +1887,16 @@
       </div>
 
       ${fitSubTab === 'body' ? `
-        <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           ${[
             ['Weight', latest.weightKg, 'kg', deltaStr(latest.weightKg, base.weightKg, 'kg', true)],
             ['Waist', latest.waistIn, 'in', deltaStr(latest.waistIn, base.waistIn, 'in', true)],
             ['Chest', latest.chestIn, 'in', deltaStr(latest.chestIn, base.chestIn, 'in', false)],
             ['Shoulders', latest.shouldersIn, 'in', deltaStr(latest.shouldersIn, base.shouldersIn, 'in', false)],
-            ['Arms', latest.armsIn, 'in', deltaStr(latest.armsIn, base.armsIn, 'in', false)],
+            ['Biceps (L/R)', latest.armsIn, 'in', deltaStr(latest.armsIn, base.armsIn, 'in', false)],
             ['Neck', latest.neckIn, 'in', deltaStr(latest.neckIn, base.neckIn, 'in', false)],
-            ['60m', latest.sprint60mSec, 's', deltaStr(latest.sprint60mSec, base.sprint60mSec, 's', true)]
+            ['Right Thigh', latest.thighIn, 'in', deltaStr(latest.thighIn, base.thighIn, 'in', false)],
+            ['60m Sprint', latest.sprint60mSec, 's', deltaStr(latest.sprint60mSec, base.sprint60mSec, 's', true)]
           ].map(([lbl, val, u, d]) => `
             <div class="surface rounded-2xl p-4 space-y-1">
               <div class="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">${lbl}</div>
